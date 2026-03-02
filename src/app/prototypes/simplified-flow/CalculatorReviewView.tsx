@@ -126,7 +126,7 @@ export function CalculatorReviewView({
 
     const interval = setInterval(() => {
       setShowRateGuarantee((prev) => !prev);
-    }, 3000); // Toggle every 3 seconds
+    }, 4000); // Toggle every 4 seconds (slower for smoother feel)
 
     return () => clearInterval(interval);
   }, [isSameCurrency]);
@@ -706,21 +706,55 @@ export function CalculatorReviewView({
           <h2 className="text-base font-medium text-wise-content-primary font-sans normal-case">Send money</h2>
           {!isSameCurrency && (
             <div className="flex items-center gap-1 mt-0.5">
-              <Lock className="h-3 w-3 text-wise-content-tertiary" />
-              <motion.span
-                key={showRateGuarantee ? 'guaranteed' : 'rate'}
-                initial={{ opacity: 0, y: -5 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: 5 }}
-                transition={{ duration: 0.3 }}
-                className="text-xs text-wise-content-secondary"
+              <motion.div
+                key={`lock-${showRateGuarantee}`}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.5 }}
               >
-                {showRateGuarantee
-                  ? 'Rate guaranteed'
-                  : `1 ${fromCurrency} = ${exchangeRate.toFixed(4)} ${toCurrency}`
-                }
-              </motion.span>
-              <ChevronRight className="h-3 w-3 text-wise-content-tertiary" />
+                <Lock className="h-3 w-3 text-wise-content-tertiary" />
+              </motion.div>
+              <div className="relative" style={{ minWidth: '120px' }}>
+                <AnimatePresence mode="wait">
+                  <motion.span
+                    key={showRateGuarantee ? 'guaranteed' : 'rate'}
+                    initial={{
+                      opacity: 0,
+                      y: showRateGuarantee ? 8 : -8,
+                      filter: 'blur(4px)'
+                    }}
+                    animate={{
+                      opacity: 1,
+                      y: 0,
+                      filter: 'blur(0px)'
+                    }}
+                    exit={{
+                      opacity: 0,
+                      y: showRateGuarantee ? -8 : 8,
+                      filter: 'blur(4px)'
+                    }}
+                    transition={{
+                      duration: 0.6,
+                      ease: [0.4, 0.0, 0.2, 1]
+                    }}
+                    className="text-xs text-wise-content-secondary absolute left-0 whitespace-nowrap"
+                  >
+                    {showRateGuarantee
+                      ? 'Rate guaranteed'
+                      : `1 ${fromCurrency} = ${exchangeRate.toFixed(4)} ${toCurrency}`
+                    }
+                  </motion.span>
+                </AnimatePresence>
+              </div>
+              <motion.div
+                key={`chevron-${showRateGuarantee}`}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.5 }}
+                style={{ marginLeft: '4px' }}
+              >
+                <ChevronRight className="h-3 w-3 text-wise-content-tertiary" />
+              </motion.div>
             </div>
           )}
         </div>
