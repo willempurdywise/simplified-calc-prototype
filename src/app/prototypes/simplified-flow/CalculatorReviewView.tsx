@@ -80,6 +80,17 @@ export function CalculatorReviewView({
   const [showSecondReference, setShowSecondReference] = useState(false);
   const [showAlphaKeyboard, setShowAlphaKeyboard] = useState(initialShowAlphaKeyboard);
   const [showRateGuarantee, setShowRateGuarantee] = useState(false);
+
+  // Auto-toggle between rate and "Rate guaranteed" every 3 seconds
+  useEffect(() => {
+    if (isSameCurrency) return; // Don't toggle for same-currency
+
+    const interval = setInterval(() => {
+      setShowRateGuarantee((prev) => !prev);
+    }, 3000); // Toggle every 3 seconds
+
+    return () => clearInterval(interval);
+  }, [isSameCurrency]);
   const [editingReference, setEditingReference] = useState<1 | 2>(1);
   const referenceInputRef = useRef<HTMLInputElement>(null);
   const textMeasureRef = useRef<HTMLSpanElement>(null);
@@ -694,19 +705,23 @@ export function CalculatorReviewView({
         <div className="flex flex-col items-center flex-1">
           <h2 className="text-base font-medium text-wise-content-primary font-sans normal-case">Send money</h2>
           {!isSameCurrency && (
-            <button
-              onClick={() => setShowRateGuarantee(!showRateGuarantee)}
-              className="flex items-center gap-1 mt-0.5 hover:opacity-80 transition-opacity"
-            >
+            <div className="flex items-center gap-1 mt-0.5">
               <Lock className="h-3 w-3 text-wise-content-tertiary" />
-              <span className="text-xs text-wise-content-secondary">
+              <motion.span
+                key={showRateGuarantee ? 'guaranteed' : 'rate'}
+                initial={{ opacity: 0, y: -5 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 5 }}
+                transition={{ duration: 0.3 }}
+                className="text-xs text-wise-content-secondary"
+              >
                 {showRateGuarantee
                   ? 'Rate guaranteed'
                   : `1 ${fromCurrency} = ${exchangeRate.toFixed(4)} ${toCurrency}`
                 }
-              </span>
+              </motion.span>
               <ChevronRight className="h-3 w-3 text-wise-content-tertiary" />
-            </button>
+            </div>
           )}
         </div>
 
