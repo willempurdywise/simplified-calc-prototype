@@ -80,17 +80,6 @@ export function CalculatorReviewView({
   const [showSecondReference, setShowSecondReference] = useState(false);
   const [showAlphaKeyboard, setShowAlphaKeyboard] = useState(initialShowAlphaKeyboard);
   const [showRateGuarantee, setShowRateGuarantee] = useState(false);
-
-  // Auto-toggle between rate and "Rate guaranteed" every 3 seconds
-  useEffect(() => {
-    if (isSameCurrency) return; // Don't toggle for same-currency
-
-    const interval = setInterval(() => {
-      setShowRateGuarantee((prev) => !prev);
-    }, 3000); // Toggle every 3 seconds
-
-    return () => clearInterval(interval);
-  }, [isSameCurrency]);
   const [editingReference, setEditingReference] = useState<1 | 2>(1);
   const referenceInputRef = useRef<HTMLInputElement>(null);
   const textMeasureRef = useRef<HTMLSpanElement>(null);
@@ -130,6 +119,17 @@ export function CalculatorReviewView({
   }, [referenceText2]);
   const [feesTab, setFeesTab] = useState<'breakdown' | 'comparison'>('breakdown');
   const [isSameCurrency, setIsSameCurrency] = useState(false);
+
+  // Auto-toggle between rate and "Rate guaranteed" every 3 seconds
+  useEffect(() => {
+    if (isSameCurrency) return; // Don't toggle for same-currency
+
+    const interval = setInterval(() => {
+      setShowRateGuarantee((prev) => !prev);
+    }, 3000); // Toggle every 3 seconds
+
+    return () => clearInterval(interval);
+  }, [isSameCurrency]);
 
   // Track if user has manually selected a payment method
   const [hasManualSelection, setHasManualSelection] = useState(false);
