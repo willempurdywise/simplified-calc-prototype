@@ -79,6 +79,7 @@ export function CalculatorReviewView({
   const setReferenceText2 = onReferenceText2Change || setInternalReferenceText2;
   const [showSecondReference, setShowSecondReference] = useState(false);
   const [showAlphaKeyboard, setShowAlphaKeyboard] = useState(initialShowAlphaKeyboard);
+  const [showRateGuarantee, setShowRateGuarantee] = useState(false);
   const [editingReference, setEditingReference] = useState<1 | 2>(1);
   const referenceInputRef = useRef<HTMLInputElement>(null);
   const textMeasureRef = useRef<HTMLSpanElement>(null);
@@ -693,12 +694,19 @@ export function CalculatorReviewView({
         <div className="flex flex-col items-center flex-1">
           <h2 className="text-base font-medium text-wise-content-primary font-sans normal-case">Send money</h2>
           {!isSameCurrency && (
-            <div className="flex items-center gap-1 mt-0.5">
+            <button
+              onClick={() => setShowRateGuarantee(!showRateGuarantee)}
+              className="flex items-center gap-1 mt-0.5 hover:opacity-80 transition-opacity"
+            >
               <Lock className="h-3 w-3 text-wise-content-tertiary" />
               <span className="text-xs text-wise-content-secondary">
-                1 {fromCurrency} = {exchangeRate.toFixed(4)} {toCurrency}
+                {showRateGuarantee
+                  ? 'Rate guaranteed'
+                  : `1 ${fromCurrency} = ${exchangeRate.toFixed(4)} ${toCurrency}`
+                }
               </span>
-            </div>
+              <ChevronRight className="h-3 w-3 text-wise-content-tertiary" />
+            </button>
           )}
         </div>
 
