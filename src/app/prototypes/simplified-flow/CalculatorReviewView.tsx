@@ -755,7 +755,7 @@ export function CalculatorReviewView({
                             />
                           </div>
                         </div>
-                        <span className="text-sm text-wise-content-secondary">{selectedPaymentMethod.accountName || paymentMethodName}</span>
+                        <span className="text-sm font-semibold text-wise-content-secondary">{selectedPaymentMethod.accountName || paymentMethodName}</span>
                         <span className="text-wise-content-tertiary text-[3px] leading-none mx-0">•</span>
                         <span className="text-sm font-semibold text-wise-content-primary">{fromCurrency}</span>
                       </>
@@ -772,7 +772,7 @@ export function CalculatorReviewView({
                         </div>
                         <span className="text-sm font-semibold text-wise-content-primary">{fromCurrency}</span>
                         <span className="text-wise-content-tertiary text-[3px] leading-none mx-0">•</span>
-                        <span className="text-sm text-wise-content-secondary">{paymentMethodName}</span>
+                        <span className="text-sm font-semibold text-wise-content-secondary">{paymentMethodName}</span>
                       </>
                     )}
                   </motion.div>
@@ -869,7 +869,7 @@ export function CalculatorReviewView({
                   {(recipient?.bankName || recipient?.handle || recipient?.accountNumber) && (
                     <>
                       <span className="text-wise-content-tertiary text-[3px] leading-none mx-0">•</span>
-                      <span className="text-sm text-wise-content-secondary">{recipient.bankName || recipient.handle || recipient.accountNumber}</span>
+                      <span className="text-sm font-semibold text-wise-content-secondary">{recipient.bankName || recipient.handle || recipient.accountNumber}</span>
                     </>
                   )}
                   <ChevronRight className="h-4 w-4 text-wise-content-primary" />
