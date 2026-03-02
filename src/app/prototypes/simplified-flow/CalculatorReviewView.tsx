@@ -580,6 +580,13 @@ export function CalculatorReviewView({
     }
   };
 
+  const truncateName = (name: string, maxLength: number = 12): string => {
+    if (name.length <= maxLength) {
+      return name;
+    }
+    return name.substring(0, maxLength) + '..';
+  };
+
   const formatNumberWithCommas = (value: string, forceDecimals: boolean = false): string => {
     const numValue = parseFloat(value) || 0;
 
@@ -866,10 +873,10 @@ export function CalculatorReviewView({
                     />
                   </div>
                   <span className="text-sm font-semibold text-wise-content-primary">{toCurrency}</span>
-                  {(recipient?.bankName || recipient?.handle || recipient?.accountNumber) && (
+                  {recipient?.name && (
                     <>
                       <span className="text-wise-content-tertiary text-[3px] leading-none mx-0">•</span>
-                      <span className="text-sm font-semibold text-wise-content-secondary">{recipient.bankName || recipient.handle || recipient.accountNumber}</span>
+                      <span className="text-sm font-semibold text-wise-content-secondary">{truncateName(recipient.name)}</span>
                     </>
                   )}
                   <ChevronRight className="h-4 w-4 text-wise-content-primary" />
