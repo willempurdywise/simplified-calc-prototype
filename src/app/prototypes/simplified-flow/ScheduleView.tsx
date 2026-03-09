@@ -37,7 +37,7 @@ export function ScheduleView({ direction, onConfirm, onSendNow, onBack }: Schedu
     >
       {/* Header */}
       <div className="px-4 py-4 flex justify-start items-center">
-        <Button variant="neutral-grey" size="large" iconOnly onClick={onBack}>
+        <Button variant="neutral-grey" size="medium" iconOnly onClick={onBack}>
           <X className="h-6 w-6" />
         </Button>
       </div>

@@ -81,7 +81,7 @@ export function PaymentMethodView({ currency, amount, onSelectMethod, onBack }: 
     <div className="h-full bg-wise-background-screen flex flex-col">
       {/* Header */}
       <div className="px-4 py-4 flex justify-start items-center">
-        <Button variant="neutral-grey" size="large" iconOnly onClick={onBack}>
+        <Button variant="neutral-grey" size="medium" iconOnly onClick={onBack}>
           <X className="h-6 w-6" />
         </Button>
       </div>

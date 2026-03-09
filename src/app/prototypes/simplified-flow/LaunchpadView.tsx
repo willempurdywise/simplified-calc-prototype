@@ -29,7 +29,7 @@ export function LaunchpadView({ onStartSend }: LaunchpadViewProps) {
           <Button variant="primary" size="small">
             Earn $115
           </Button>
-          <Button variant="neutral-grey" size="small" iconOnly>
+          <Button variant="neutral-grey" size="medium" iconOnly>
             <Eye className="h-5 w-5" />
           </Button>
         </div>
@@ -44,7 +44,7 @@ export function LaunchpadView({ onStartSend }: LaunchpadViewProps) {
             <h3 className="text-wise-content-primary font-semibold" style={{ fontSize: '1.75rem', lineHeight: '1.75rem' }}>
               82.00 USD
             </h3>
-            <Button variant="neutral-grey" size="small" iconOnly>
+            <Button variant="neutral-grey" size="medium" iconOnly>
               <ChartColumnIncreasing className="h-5 w-5" />
             </Button>
           </div>

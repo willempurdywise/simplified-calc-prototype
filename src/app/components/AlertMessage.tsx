@@ -4,12 +4,14 @@ interface AlertMessageProps {
   variant: 'neutral' | 'positive' | 'warning' | 'negative' | 'promotion';
   message: string | React.ReactNode;
   className?: string;
+  hideIcon?: boolean;
 }
 
 export default function AlertMessage({
   variant,
   message,
-  className = ''
+  className = '',
+  hideIcon = false
 }: AlertMessageProps) {
   const getVariantConfig = () => {
     switch (variant) {
@@ -104,50 +106,54 @@ export default function AlertMessage({
   const config = getVariantConfig();
 
   return (
-    <div 
+    <div
       className={`flex items-start gap-2 rounded-lg ${config.containerClass} ${className}`}
       style={{ backgroundColor: config.backgroundColor }}
     >
-      {config.isText ? (
-        <div 
-          className="w-4 h-4 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5"
-          style={{ backgroundColor: config.badgeColor }}
-        >
-          <span 
-            className="font-semibold text-xs leading-none"
-            style={{ color: config.contentColor }}
-          >
-            {config.content}
-          </span>
-        </div>
-      ) : config.IconComponent ? (
-        config.badgeColor ? (
-          <div 
-            className="w-4 h-4 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5"
-            style={{ backgroundColor: config.badgeColor }}
-          >
-            <config.IconComponent 
-              className="h-2.5 w-2.5" 
-              style={{ color: config.iconColor }}
-            />
-          </div>
-        ) : config.useInvisibleContainer ? (
-          <div className="w-4 h-4 flex items-center justify-center flex-shrink-0 mt-0.5">
-            <config.IconComponent 
-              className={`${variant === 'promotion' ? 'h-4 w-4' : 'h-3 w-3'}`}
-              style={{ color: config.iconColor }}
-            />
-          </div>
-        ) : (
-          <config.IconComponent 
-            className="h-3 w-3 flex-shrink-0 mt-0.5" 
-            style={{ color: config.iconColor }}
-          />
-        )
-      ) : null}
+      {!hideIcon && (
+        <>
+          {config.isText ? (
+            <div
+              className="w-4 h-4 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5"
+              style={{ backgroundColor: config.badgeColor }}
+            >
+              <span
+                className="font-semibold text-xs leading-none"
+                style={{ color: config.contentColor }}
+              >
+                {config.content}
+              </span>
+            </div>
+          ) : config.IconComponent ? (
+            config.badgeColor ? (
+              <div
+                className="w-4 h-4 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5"
+                style={{ backgroundColor: config.badgeColor }}
+              >
+                <config.IconComponent
+                  className="h-2.5 w-2.5"
+                  style={{ color: config.iconColor }}
+                />
+              </div>
+            ) : config.useInvisibleContainer ? (
+              <div className="w-4 h-4 flex items-center justify-center flex-shrink-0 mt-0.5">
+                <config.IconComponent
+                  className={`${variant === 'promotion' ? 'h-4 w-4' : 'h-3 w-3'}`}
+                  style={{ color: config.iconColor }}
+                />
+              </div>
+            ) : (
+              <config.IconComponent
+                className="h-3 w-3 flex-shrink-0 mt-0.5"
+                style={{ color: config.iconColor }}
+              />
+            )
+          ) : null}
+        </>
+      )}
 
-      <div 
-        className="text-sm font-normal flex-1"
+      <div
+        className="text-xs font-normal flex-1"
         style={{ color: config.textColor }}
       >
         {parseMessage(message)}

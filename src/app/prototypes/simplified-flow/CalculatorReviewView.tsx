@@ -9,6 +9,7 @@ import { PaymentMethodSelector } from '@/app/components/PaymentMethodSelector';
 import { getPaymentMethodById } from '@/app/utils/paymentMethodData';
 import { getDefaultPaymentMethod, WISE_BALANCES } from '@/app/utils/paymentMethodSelection';
 import { getDefaultNewCustomerPaymentMethod, calculateNewCustomerFee, formatDeliveryTime, getAllNewCustomerPaymentMethods } from '@/app/utils/newCustomerPaymentRules';
+import AlertMessage from '@/app/components/AlertMessage';
 
 interface CalculatorReviewViewProps {
   direction?: 'forward' | 'backward';
@@ -30,6 +31,7 @@ interface CalculatorReviewViewProps {
   initialShowRecipientDetails?: boolean;
   initialShowAlphaKeyboard?: boolean;
   newCustomerMode?: boolean; // Show generic payment methods without bank details
+  skipTooltips?: boolean; // Skip first-time tooltips for demo purposes
   // Reference props (optional, for external state management)
   referenceText?: string;
   referenceText2?: string;
@@ -56,6 +58,7 @@ export function CalculatorReviewView({
   initialShowRecipientDetails = false,
   initialShowAlphaKeyboard = false,
   newCustomerMode = false,
+  skipTooltips = false,
   referenceText: externalReferenceText,
   referenceText2: externalReferenceText2,
   onReferenceTextChange,
@@ -63,6 +66,7 @@ export function CalculatorReviewView({
 }: CalculatorReviewViewProps) {
   const [focusedInput, setFocusedInput] = useState<'from' | 'to'>('from');
   const [quote, setQuote] = useState<WiseQuote | null>(null);
+  const [isLoadingQuote, setIsLoadingQuote] = useState(false);
   const [isLoadingReviewDetails, setIsLoadingReviewDetails] = useState(false);
   const [reviewDetailsLoaded, setReviewDetailsLoaded] = useState(initialReviewDetailsLoaded);
   const [showKeyboard, setShowKeyboard] = useState(initialShowKeyboard);
@@ -70,6 +74,11 @@ export function CalculatorReviewView({
   const [showPaymentMethodSelector, setShowPaymentMethodSelector] = useState(false);
   const [showScheduleModal, setShowScheduleModal] = useState(false);
   const [showRecipientDetailsModal, setShowRecipientDetailsModal] = useState(initialShowRecipientDetails);
+  const [showFirstTimeTooltip, setShowFirstTimeTooltip] = useState(false);
+  const [hasSeenTooltip, setHasSeenTooltip] = useState(false);
+  const [showExistingCustomerTooltip, setShowExistingCustomerTooltip] = useState(false);
+  const [hasSeenExistingCustomerTooltip, setHasSeenExistingCustomerTooltip] = useState(false);
+  const paymentMethodRef = useRef<HTMLButtonElement>(null);
   // Use external state if provided, otherwise use internal state
   const [internalReferenceText, setInternalReferenceText] = useState('');
   const [internalReferenceText2, setInternalReferenceText2] = useState('');
@@ -86,6 +95,11 @@ export function CalculatorReviewView({
   const textMeasureRef2 = useRef<HTMLSpanElement>(null);
   const [cursorPosition, setCursorPosition] = useState(0);
   const [cursorPosition2, setCursorPosition2] = useState(0);
+
+  // Payment method switch notification state
+  const [showPaymentSwitchNotification, setShowPaymentSwitchNotification] = useState(false);
+  const [paymentSwitchMessage, setPaymentSwitchMessage] = useState('');
+  const [paymentSwitchVariant, setPaymentSwitchVariant] = useState<'neutral' | 'positive' | 'warning'>('positive');
 
   // Auto-focus reference input when alpha keyboard opens
   useEffect(() => {
@@ -134,6 +148,16 @@ export function CalculatorReviewView({
   // Track if user has manually selected a payment method
   const [hasManualSelection, setHasManualSelection] = useState(false);
   const previousCurrencyRef = useRef<string>(fromCurrency);
+  const previousPaymentMethodRef = useRef<string>(selectedPaymentMethodId);
+
+  // Store latest callback refs to avoid stale closures
+  const onFromAmountChangeRef = useRef(onFromAmountChange);
+  const onToAmountChangeRef = useRef(onToAmountChange);
+
+  useEffect(() => {
+    onFromAmountChangeRef.current = onFromAmountChange;
+    onToAmountChangeRef.current = onToAmountChange;
+  });
   const currencyChangeFromPaymentMethodRef = useRef(false);
   const isSwitchingFromSameToCross = useRef(false);
 
@@ -142,7 +166,7 @@ export function CalculatorReviewView({
   const [showPaymentMethod, setShowPaymentMethod] = useState(true); // Always show by default when landing on calculator
 
   // Track new customer payment method selection
-  const [selectedNewCustomerPaymentMethodId, setSelectedNewCustomerPaymentMethodId] = useState<string>('debit_card');
+  const [selectedNewCustomerPaymentMethodId, setSelectedNewCustomerPaymentMethodId] = useState<string>('');
 
   // Get current payment method details
   const selectedPaymentMethod = getPaymentMethodById(selectedPaymentMethodId);
@@ -169,6 +193,16 @@ export function CalculatorReviewView({
   const estimatedDelivery = newCustomerMode && selectedNewCustomerMethod
     ? formatDeliveryTime(selectedNewCustomerMethod.deliveryTime)
     : (quote?.deliveryEstimate || 'in 10 hours');
+
+  // Show tooltip for existing customers on mount
+  useEffect(() => {
+    if (!newCustomerMode && !hasSeenExistingCustomerTooltip && !skipTooltips) {
+      const timer = setTimeout(() => {
+        setShowExistingCustomerTooltip(true);
+      }, 500); // Show tooltip 500ms after component mounts
+      return () => clearTimeout(timer);
+    }
+  }, [newCustomerMode, hasSeenExistingCustomerTooltip, skipTooltips]);
 
   // Detect same-currency transfers
   useEffect(() => {
@@ -311,6 +345,9 @@ export function CalculatorReviewView({
             // Verify the method exists in our system
             const existingMethod = getPaymentMethodById(defaultMethodId);
             if (existingMethod) {
+              // Store previous method for notification
+              const previousMethod = getPaymentMethodById(selectedPaymentMethodId);
+
               // Show shimmer effect during switch
               setIsPaymentMethodLoading(true);
               setShowPaymentMethod(false);
@@ -322,6 +359,30 @@ export function CalculatorReviewView({
                 if (hasInsufficientBalance) {
                   setHasManualSelection(false);
                 }
+
+                // Determine switch reason and message
+                const newMethod = getPaymentMethodById(defaultMethodId);
+                const switchingToBalance = newMethod?.type === 'wise';
+                const switchingFromBalance = previousMethod?.type === 'wise';
+
+                if (switchingToBalance) {
+                  setPaymentSwitchVariant('positive');
+                  setPaymentSwitchMessage('Balance applied');
+                } else if (switchingFromBalance || hasInsufficientBalance) {
+                  setPaymentSwitchVariant('neutral');
+                  setPaymentSwitchMessage('Payment method updated');
+                } else {
+                  setPaymentSwitchVariant('positive');
+                  setPaymentSwitchMessage('Payment method updated');
+                }
+
+                setShowPaymentSwitchNotification(true);
+
+                // Auto-dismiss notification after 4 seconds
+                setTimeout(() => {
+                  setShowPaymentSwitchNotification(false);
+                }, 4000);
+
                 setIsPaymentMethodLoading(false);
                 setShowPaymentMethod(true);
               }, 500);
@@ -372,6 +433,9 @@ export function CalculatorReviewView({
           console.log('Switching payment method due to insufficient balance or auto-select');
           const existingMethod = getPaymentMethodById(defaultMethodId);
           if (existingMethod) {
+            // Store previous method for notification
+            const previousMethod = getPaymentMethodById(selectedPaymentMethodId);
+
             // Show shimmer effect during switch
             setIsPaymentMethodLoading(true);
             setShowPaymentMethod(false);
@@ -383,6 +447,30 @@ export function CalculatorReviewView({
               if (hasInsufficientBalance) {
                 setHasManualSelection(false);
               }
+
+              // Determine switch reason and message
+              const newMethod = getPaymentMethodById(defaultMethodId);
+              const switchingToBalance = newMethod?.type === 'wise';
+              const switchingFromBalance = previousMethod?.type === 'wise';
+
+              if (switchingToBalance) {
+                setPaymentSwitchVariant('positive');
+                setPaymentSwitchMessage('Balance applied');
+              } else if (switchingFromBalance || hasInsufficientBalance) {
+                setPaymentSwitchVariant('neutral');
+                setPaymentSwitchMessage('Payment method updated');
+              } else {
+                setPaymentSwitchVariant('positive');
+                setPaymentSwitchMessage('Payment method updated');
+              }
+
+              setShowPaymentSwitchNotification(true);
+
+              // Auto-dismiss notification after 4 seconds
+              setTimeout(() => {
+                setShowPaymentSwitchNotification(false);
+              }, 4000);
+
               setIsPaymentMethodLoading(false);
               setShowPaymentMethod(true);
             }, 500);
@@ -398,6 +486,11 @@ export function CalculatorReviewView({
       }
     };
   }, [fromAmount, fromCurrency, hasManualSelection, onPaymentMethodChange, showPaymentMethod, newCustomerMode, selectedNewCustomerPaymentMethodId, selectedPaymentMethodId]);
+
+  // Track previous payment method for notification messages
+  useEffect(() => {
+    previousPaymentMethodRef.current = selectedPaymentMethodId;
+  }, [selectedPaymentMethodId]);
 
   // Fetch initial quote for exchange rate on mount and when currencies change
   useEffect(() => {
@@ -420,24 +513,33 @@ export function CalculatorReviewView({
 
   // Fetch quote from Wise API when amount changes
   useEffect(() => {
+    console.log('=== Quote useEffect triggered ===');
+    console.log('fromAmount:', fromAmount);
+    console.log('focusedInput:', focusedInput);
+    console.log('isSameCurrency:', isSameCurrency);
+
     const fetchQuote = async () => {
       const numAmount = parseFloat(fromAmount) || 0;
+      console.log('fetchQuote called, numAmount:', numAmount);
 
       if (numAmount === 0) {
-        onToAmountChange('0');
+        console.log('Amount is 0, setting toAmount to 0');
+        onToAmountChangeRef.current('0');
         setReviewDetailsLoaded(false);
         return;
       }
 
       if (numAmount < 1) {
+        console.log('Amount < 1, skipping quote fetch');
         return;
       }
 
       // In same-currency mode, no conversion needed
       if (isSameCurrency) {
+        console.log('Same currency mode, syncing amounts');
         // Don't sync if we're switching from same to cross currency
         if (!isSwitchingFromSameToCross.current) {
-          onToAmountChange(fromAmount);
+          onToAmountChangeRef.current(fromAmount);
         }
         return;
       }
@@ -448,25 +550,37 @@ export function CalculatorReviewView({
         isSwitchingFromSameToCross.current = false;
       }
 
+      console.log('Fetching quote for', fromCurrency, 'to', toCurrency, 'amount:', numAmount);
       setIsLoadingQuote(true);
       const newQuote = await createQuote(fromCurrency, toCurrency, numAmount);
 
       if (newQuote) {
+        console.log('Quote received, targetAmount:', newQuote.targetAmount);
         setQuote(newQuote);
-        onToAmountChange(newQuote.targetAmount.toString());
+        onToAmountChangeRef.current(newQuote.targetAmount.toString());
+      } else {
+        console.log('No quote received from API');
       }
 
       setIsLoadingQuote(false);
     };
 
     const timeoutId = setTimeout(() => {
+      console.log('Timeout fired, focusedInput:', focusedInput);
       if (focusedInput === 'from') {
+        console.log('Calling fetchQuote...');
         fetchQuote();
+      } else {
+        console.log('Skipping fetchQuote because focusedInput is not "from"');
       }
     }, 500);
 
-    return () => clearTimeout(timeoutId);
-  }, [fromAmount, fromCurrency, toCurrency, focusedInput, isSameCurrency, onToAmountChange]);
+    return () => {
+      console.log('Cleaning up timeout');
+      clearTimeout(timeoutId);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fromAmount, fromCurrency, toCurrency, focusedInput, isSameCurrency]);
 
   // Load review details after user stops typing (1.5s delay)
   useEffect(() => {
@@ -496,6 +610,13 @@ export function CalculatorReviewView({
           setIsLoadingReviewDetails(false);
           setReviewDetailsLoaded(true);
           console.log('Review details loaded!');
+
+          // Show first-time tooltip in new customer mode
+          if (newCustomerMode && !hasSeenTooltip && !skipTooltips) {
+            setTimeout(() => {
+              setShowFirstTimeTooltip(true);
+            }, 800); // Show tooltip 800ms after review details load
+          }
         }
       }, 800); // Simulate API delay
     }, 1500); // Wait 1.5s after user stops typing
@@ -513,19 +634,19 @@ export function CalculatorReviewView({
     if (focusedInput === 'to') {
       const numAmount = parseFloat(toAmount) || 0;
       if (numAmount === 0) {
-        onFromAmountChange('0');
+        onFromAmountChangeRef.current('0');
       } else {
         // In same-currency mode, amounts are equal
         if (isSameCurrency) {
           // Don't sync if we're switching modes
           if (!isSwitchingFromSameToCross.current) {
-            onFromAmountChange(toAmount);
+            onFromAmountChangeRef.current(toAmount);
           }
         } else {
           // Cross-currency: calculate from amount based on to amount
           const calculatedFromAmount = (numAmount / exchangeRate).toFixed(2);
           console.log('Reverse calc: toAmount=', numAmount, 'fromAmount=', calculatedFromAmount, 'rate=', exchangeRate);
-          onFromAmountChange(calculatedFromAmount);
+          onFromAmountChangeRef.current(calculatedFromAmount);
 
           // Reset the switching flag
           if (isSwitchingFromSameToCross.current) {
@@ -535,7 +656,8 @@ export function CalculatorReviewView({
         }
       }
     }
-  }, [toAmount, focusedInput, isSameCurrency, exchangeRate, onFromAmountChange]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [toAmount, focusedInput, isSameCurrency, exchangeRate]);
 
   const handleNumberInput = (num: string) => {
     if (focusedInput === 'from') {
@@ -659,7 +781,7 @@ export function CalculatorReviewView({
 
   return (
     <motion.div
-      className="h-full bg-wise-background-screen flex flex-col relative overflow-hidden absolute inset-0"
+      className="absolute inset-0 h-full bg-wise-background-screen flex flex-col overflow-hidden"
       custom={direction}
       variants={variants}
       initial="enter"
@@ -697,76 +819,66 @@ export function CalculatorReviewView({
       `}</style>
 
       {/* Header */}
-      <div className="px-4 py-4 flex justify-between items-center flex-shrink-0 z-10 border-b border-wise-border-neutral">
-        <Button variant="neutral-grey" size="large" iconOnly onClick={onBack}>
+      <div className="px-4 py-4 flex justify-between items-center flex-shrink-0 z-10">
+        <Button variant="neutral-grey" size="medium" iconOnly onClick={onBack}>
           <ArrowLeft className="h-5 w-5" />
         </Button>
 
         <div className="flex flex-col items-center flex-1">
           <h2 className="text-base font-medium text-wise-content-primary font-sans normal-case">Send money</h2>
           {!isSameCurrency && (
-            <div className="flex items-center gap-1 mt-0.5">
-              <motion.div
-                key={`lock-${showRateGuarantee}`}
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ duration: 0.5 }}
-              >
-                <Lock className="h-3 w-3 text-wise-content-tertiary" />
-              </motion.div>
-              <div className="relative" style={{ minWidth: '120px' }}>
-                <AnimatePresence mode="wait">
-                  <motion.span
-                    key={showRateGuarantee ? 'guaranteed' : 'rate'}
-                    initial={{
-                      opacity: 0,
-                      y: showRateGuarantee ? 8 : -8,
-                      filter: 'blur(4px)'
-                    }}
-                    animate={{
-                      opacity: 1,
-                      y: 0,
-                      filter: 'blur(0px)'
-                    }}
-                    exit={{
-                      opacity: 0,
-                      y: showRateGuarantee ? -8 : 8,
-                      filter: 'blur(4px)'
-                    }}
-                    transition={{
-                      duration: 0.6,
-                      ease: [0.4, 0.0, 0.2, 1]
-                    }}
-                    className="text-xs text-wise-content-secondary absolute left-0 whitespace-nowrap"
-                  >
+            <div className="flex justify-center items-center mt-0.5 overflow-hidden">
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={showRateGuarantee ? 'guaranteed' : 'rate'}
+                  initial={{
+                    opacity: 0,
+                    y: 8,
+                    filter: 'blur(1px)'
+                  }}
+                  animate={{
+                    opacity: 1,
+                    y: 0,
+                    filter: 'blur(0px)'
+                  }}
+                  exit={{
+                    opacity: 0,
+                    y: -8,
+                    filter: 'blur(1px)'
+                  }}
+                  transition={{
+                    duration: 0.3,
+                    ease: [0.4, 0.0, 0.2, 1]
+                  }}
+                  className="flex items-center gap-1"
+                >
+                  <Lock className="h-3 w-3 text-wise-content-tertiary" />
+                  <span className="text-xs text-wise-content-secondary text-center whitespace-nowrap">
                     {showRateGuarantee
                       ? 'Rate guaranteed'
                       : `1 ${fromCurrency} = ${exchangeRate.toFixed(4)} ${toCurrency}`
                     }
-                  </motion.span>
-                </AnimatePresence>
-              </div>
-              <motion.div
-                key={`chevron-${showRateGuarantee}`}
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ duration: 0.5 }}
-                style={{ marginLeft: '4px' }}
-              >
-                <ChevronRight className="h-3 w-3 text-wise-content-tertiary" />
-              </motion.div>
+                  </span>
+                  <ChevronRight className="h-3 w-3 text-wise-content-tertiary" />
+                </motion.div>
+              </AnimatePresence>
             </div>
           )}
         </div>
 
-        <button className="flex items-center justify-center">
+        <Button variant="neutral-grey" size="medium" iconOnly>
           <Image
-            src="/ai-button.png"
+            src="/chat-balloon-ai.svg"
             alt="AI Assistant"
-            width={44}
-            height={44}
+            width={20}
+            height={20}
           />
-        </button>
+        </Button>
+      </div>
+
+      {/* Header Border */}
+      <div className="px-4">
+        <div className="border-b border-wise-border-neutral" />
       </div>
 
       {/* Amount Display - Always Visible */}
@@ -777,6 +889,7 @@ export function CalculatorReviewView({
             <label className="font-semibold text-wise-content-primary whitespace-nowrap">{isSameCurrency ? 'Send from' : 'You send'}</label>
             <div className="flex items-center gap-2 flex-1 justify-end">
               <button
+                ref={paymentMethodRef}
                 onClick={() => setShowPaymentMethodSelector(true)}
                 className="flex items-center gap-1 px-2 py-1 rounded-full flex-shrink-0 hover:bg-wise-background-neutral transition-colors relative"
                 style={{
@@ -790,6 +903,7 @@ export function CalculatorReviewView({
                   backgroundClip: isPaymentMethodLoading ? 'padding-box, border-box' : undefined,
                   backgroundSize: isPaymentMethodLoading ? '100% 100%, 200% 100%' : undefined,
                   animation: isPaymentMethodLoading ? 'shimmer-rotate 2s ease-in-out infinite' : undefined,
+                  zIndex: showFirstTimeTooltip ? 51 : 'auto',
                 }}
               >
                 {showPaymentMethod ? (
@@ -801,27 +915,19 @@ export function CalculatorReviewView({
                     className="flex items-center gap-1"
                   >
                     {isSameCurrency && selectedPaymentMethod?.type === 'wise' ? (
-                      // Same-currency Wise account: Show Wise icon with currency badge, account name first
+                      // Same-currency Wise account: Show Wise icon without currency badge, account name first
                       <>
-                        <div className="relative w-5 h-5">
+                        <div className="w-5 h-5">
                           <Image
                             src="/icons/wise-badge.svg"
                             alt="Wise"
                             width={20}
                             height={20}
                           />
-                          <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full overflow-hidden border border-gray-200">
-                            <Image
-                              src={getFlagPath(fromCurrency)}
-                              alt={fromCurrency}
-                              width={12}
-                              height={12}
-                            />
-                          </div>
                         </div>
-                        <span className="text-sm font-semibold text-wise-content-secondary">{selectedPaymentMethod.accountName || paymentMethodName}</span>
+                        <span className="text-sm font-semibold text-wise-content-primary">{selectedPaymentMethod.accountName || paymentMethodName}</span>
                         <span className="text-wise-content-tertiary text-[3px] leading-none mx-0">•</span>
-                        <span className="text-sm font-semibold text-wise-content-primary">{fromCurrency}</span>
+                        <span className="text-sm font-semibold text-wise-content-secondary">{fromCurrency}</span>
                       </>
                     ) : (
                       // Cross-currency or external: Show currency flag first, then payment method
@@ -905,6 +1011,61 @@ export function CalculatorReviewView({
               </motion.div>
             )}
           </AnimatePresence>
+
+          {/* Available balance / Payment switch notification */}
+          <div className="relative -mt-1" style={{ minHeight: (showPaymentSwitchNotification && !isSameCurrency) || (showKeyboard && selectedPaymentMethod?.type === 'wise' && !isSameCurrency && WISE_BALANCES[fromCurrency] !== undefined) ? '28px' : '0px' }}>
+            <AnimatePresence>
+              {/* Show available balance when using Wise balance (and no active notification) - only for cross-currency */}
+              {showKeyboard &&
+               selectedPaymentMethod?.type === 'wise' &&
+               !showPaymentSwitchNotification &&
+               !isSameCurrency &&
+               WISE_BALANCES[fromCurrency] !== undefined && (
+                <motion.div
+                  key="balance-display"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.15, ease: 'easeInOut' }}
+                  className="absolute top-0 right-0 flex justify-end"
+                >
+                  <div className="px-2 py-1">
+                    <div className="text-xs font-normal text-wise-content-secondary">
+                      {'Available: '}
+                      <button
+                        onClick={() => {
+                          const balanceAmount = WISE_BALANCES[fromCurrency].toString();
+                          onFromAmountChange(balanceAmount);
+                        }}
+                        className="font-semibold text-wise-content-secondary hover:text-wise-content-primary underline cursor-pointer transition-colors"
+                      >
+                        {formatAmount(WISE_BALANCES[fromCurrency], fromCurrency)}
+                      </button>
+                    </div>
+                  </div>
+                </motion.div>
+              )}
+
+              {/* Show notification when payment method switches - only for cross-currency */}
+              {showPaymentSwitchNotification && !isSameCurrency && (
+                <motion.div
+                  key="switch-notification"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.15, ease: 'easeInOut' }}
+                  className="absolute top-0 right-0 overflow-hidden flex justify-end"
+                >
+                  <AlertMessage
+                    variant={paymentSwitchVariant}
+                    message={paymentSwitchMessage}
+                    hideIcon={true}
+                    className="!px-2 !py-1"
+                  />
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
         </div>
 
         {/* Divider - Always visible between You send and They get/Send to */}
@@ -976,6 +1137,62 @@ export function CalculatorReviewView({
                 </button>
               </div>
             </div>
+
+            {/* Balance display / Payment switch notification for same-currency transactions */}
+            {isSameCurrency && (
+              <div className="relative -mt-1" style={{ minHeight: (showPaymentSwitchNotification && isSameCurrency) || (showKeyboard && selectedPaymentMethod?.type === 'wise' && WISE_BALANCES[fromCurrency] !== undefined) ? '28px' : '0px' }}>
+                <AnimatePresence>
+                  {/* Show available balance when using Wise balance (and no active notification) */}
+                  {showKeyboard &&
+                   selectedPaymentMethod?.type === 'wise' &&
+                   !showPaymentSwitchNotification &&
+                   WISE_BALANCES[fromCurrency] !== undefined && (
+                    <motion.div
+                      key="balance-display-sccy"
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: 0.15, ease: 'easeInOut' }}
+                      className="absolute top-0 right-0 flex justify-end"
+                    >
+                      <div className="px-2 py-1">
+                        <div className="text-xs font-normal text-wise-content-secondary">
+                          {'Available: '}
+                          <button
+                            onClick={() => {
+                              const balanceAmount = WISE_BALANCES[fromCurrency].toString();
+                              onToAmountChange(balanceAmount);
+                            }}
+                            className="font-semibold text-wise-content-secondary hover:text-wise-content-primary underline cursor-pointer transition-colors"
+                          >
+                            {formatAmount(WISE_BALANCES[fromCurrency], fromCurrency)}
+                          </button>
+                        </div>
+                      </div>
+                    </motion.div>
+                  )}
+
+                  {/* Show notification when payment method switches - for same-currency */}
+                  {showPaymentSwitchNotification && isSameCurrency && (
+                    <motion.div
+                      key="switch-notification-sccy"
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: 0.15, ease: 'easeInOut' }}
+                      className="absolute top-0 right-0 overflow-hidden flex justify-end"
+                    >
+                      <AlertMessage
+                        variant={paymentSwitchVariant}
+                        message={paymentSwitchMessage}
+                        hideIcon={true}
+                        className="!px-2 !py-1"
+                      />
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+            )}
           </div>
         )}
 
@@ -1691,7 +1908,7 @@ export function CalculatorReviewView({
       {/* Payment Method Selector Modal */}
       {showPaymentMethodSelector && (
         <PaymentMethodSelector
-          selectedMethodId={newCustomerMode ? selectedNewCustomerPaymentMethodId : (parseFloat(fromAmount) > 0 ? selectedPaymentMethodId : '')}
+          selectedMethodId={newCustomerMode ? (hasManualSelection ? selectedNewCustomerPaymentMethodId : '') : (parseFloat(fromAmount) > 0 ? selectedPaymentMethodId : '')}
           currency={fromCurrency}
           mode={newCustomerMode ? 'new-customer' : 'standard'}
           amount={parseFloat(fromAmount) || 0}
@@ -1737,7 +1954,7 @@ export function CalculatorReviewView({
             >
             {/* Close Button */}
             <div className="absolute top-4 left-4">
-              <Button variant="neutral-grey" size="large" iconOnly onClick={() => setShowRecipientDetailsModal(false)}>
+              <Button variant="neutral-grey" size="medium" iconOnly onClick={() => setShowRecipientDetailsModal(false)}>
                 <X className="h-6 w-6" />
               </Button>
             </div>
@@ -1813,14 +2030,219 @@ export function CalculatorReviewView({
               )}
 
               {recipient.defaultCurrency && (
-                <div className="flex justify-between py-3">
+                <div className="flex justify-between py-3 items-center">
                   <span className="text-sm text-wise-content-secondary">Currency</span>
-                  <span className="text-sm font-semibold text-wise-content-primary">{recipient.defaultCurrency}</span>
+                  <button className="flex items-center gap-2 px-3 py-2 bg-white border border-wise-border-neutral rounded-full hover:bg-wise-background-neutral transition-colors">
+                    <div className="w-6 h-6 rounded-full overflow-hidden">
+                      <Image
+                        src={getFlagPath(toCurrency)}
+                        alt={toCurrency}
+                        width={24}
+                        height={24}
+                      />
+                    </div>
+                    <span className="font-semibold text-wise-content-primary">{toCurrency}</span>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <path d="M6 9l6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  </button>
                 </div>
               )}
             </div>
             </motion.div>
           </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* First-time tooltip overlay */}
+      <AnimatePresence>
+        {showFirstTimeTooltip && newCustomerMode && (
+          <>
+            {/* Dark overlay with cutout */}
+            {paymentMethodRef.current && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.3 }}
+                className="absolute inset-0 z-50 pointer-events-auto"
+                onClick={() => {
+                  setShowFirstTimeTooltip(false);
+                  setHasSeenTooltip(true);
+                }}
+              >
+                <svg width="100%" height="100%" className="absolute inset-0">
+                  <defs>
+                    <mask id="spotlight-mask">
+                      <rect width="100%" height="100%" fill="white" />
+                      <rect
+                        x={paymentMethodRef.current.offsetLeft - 4}
+                        y={paymentMethodRef.current.offsetTop - 4}
+                        width={paymentMethodRef.current.offsetWidth + 8}
+                        height={paymentMethodRef.current.offsetHeight + 8}
+                        rx={paymentMethodRef.current.offsetHeight / 2 + 4}
+                        ry={paymentMethodRef.current.offsetHeight / 2 + 4}
+                        fill="black"
+                      />
+                    </mask>
+                  </defs>
+                  <rect width="100%" height="100%" fill="rgba(0, 0, 0, 0.6)" mask="url(#spotlight-mask)" />
+                </svg>
+              </motion.div>
+            )}
+
+            {/* Tooltip */}
+            {paymentMethodRef.current && (
+              <motion.div
+                initial={{ opacity: 0, y: -10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+                transition={{ duration: 0.3, delay: 0.1 }}
+                className="absolute z-50 pointer-events-none flex justify-end px-4"
+                style={{
+                  top: paymentMethodRef.current.offsetTop + paymentMethodRef.current.offsetHeight + 16,
+                  left: 0,
+                  right: 0,
+                }}
+              >
+                {/* Triangle pointer */}
+                <div
+                  className="absolute w-0 h-0"
+                  style={{
+                    left: paymentMethodRef.current.offsetLeft + paymentMethodRef.current.offsetWidth / 2 - 8,
+                    top: -8,
+                    borderLeft: '8px solid transparent',
+                    borderRight: '8px solid transparent',
+                    borderBottom: '8px solid #e0e0e0',
+                  }}
+                />
+                <div
+                  className="absolute w-0 h-0"
+                  style={{
+                    left: paymentMethodRef.current.offsetLeft + paymentMethodRef.current.offsetWidth / 2 - 8,
+                    top: -7,
+                    borderLeft: '8px solid transparent',
+                    borderRight: '8px solid transparent',
+                    borderBottom: '8px solid white',
+                  }}
+                />
+
+                <div className="bg-white rounded-2xl p-4 shadow-lg border border-wise-border-neutral pointer-events-auto" style={{ width: '82%' }}>
+                  <h3 className="text-base font-semibold text-wise-content-primary mb-2">
+                    We've selected the best payment method for you
+                  </h3>
+                  <p className="text-sm text-wise-content-secondary leading-relaxed mb-3">
+                    We automatically choose the payment method that offers you the best balance between speed and price.
+                  </p>
+                  <button
+                    onClick={() => {
+                      setShowFirstTimeTooltip(false);
+                      setHasSeenTooltip(true);
+                    }}
+                    className="text-sm font-semibold text-wise-content-secondary underline"
+                  >
+                    Got it
+                  </button>
+                </div>
+              </motion.div>
+            )}
+          </>
+        )}
+      </AnimatePresence>
+
+      {/* Existing customer tooltip overlay */}
+      <AnimatePresence>
+        {showExistingCustomerTooltip && !newCustomerMode && (
+          <>
+            {/* Dark overlay with cutout */}
+            {paymentMethodRef.current && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.3 }}
+                className="absolute inset-0 z-50 pointer-events-auto"
+                onClick={() => {
+                  setShowExistingCustomerTooltip(false);
+                  setHasSeenExistingCustomerTooltip(true);
+                }}
+              >
+                <svg width="100%" height="100%" className="absolute inset-0">
+                  <defs>
+                    <mask id="spotlight-mask-existing">
+                      <rect width="100%" height="100%" fill="white" />
+                      <rect
+                        x={paymentMethodRef.current.offsetLeft - 4}
+                        y={paymentMethodRef.current.offsetTop - 4}
+                        width={paymentMethodRef.current.offsetWidth + 8}
+                        height={paymentMethodRef.current.offsetHeight + 8}
+                        rx={paymentMethodRef.current.offsetHeight / 2 + 4}
+                        ry={paymentMethodRef.current.offsetHeight / 2 + 4}
+                        fill="black"
+                      />
+                    </mask>
+                  </defs>
+                  <rect width="100%" height="100%" fill="rgba(0, 0, 0, 0.6)" mask="url(#spotlight-mask-existing)" />
+                </svg>
+              </motion.div>
+            )}
+
+            {/* Tooltip */}
+            {paymentMethodRef.current && (
+              <motion.div
+                initial={{ opacity: 0, y: -10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+                transition={{ duration: 0.3, delay: 0.1 }}
+                className="absolute z-50 pointer-events-none flex justify-end px-4"
+                style={{
+                  top: paymentMethodRef.current.offsetTop + paymentMethodRef.current.offsetHeight + 16,
+                  left: 0,
+                  right: 0,
+                }}
+              >
+                {/* Triangle pointer */}
+                <div
+                  className="absolute w-0 h-0"
+                  style={{
+                    left: paymentMethodRef.current.offsetLeft + paymentMethodRef.current.offsetWidth / 2 - 8,
+                    top: -8,
+                    borderLeft: '8px solid transparent',
+                    borderRight: '8px solid transparent',
+                    borderBottom: '8px solid #e0e0e0',
+                  }}
+                />
+                <div
+                  className="absolute w-0 h-0"
+                  style={{
+                    left: paymentMethodRef.current.offsetLeft + paymentMethodRef.current.offsetWidth / 2 - 8,
+                    top: -7,
+                    borderLeft: '8px solid transparent',
+                    borderRight: '8px solid transparent',
+                    borderBottom: '8px solid white',
+                  }}
+                />
+
+                <div className="bg-white rounded-2xl p-4 shadow-lg border border-wise-border-neutral pointer-events-auto" style={{ width: '82%' }}>
+                  <h3 className="text-base font-semibold text-wise-content-primary mb-2">
+                    We've combined currency and payment method
+                  </h3>
+                  <p className="text-sm text-wise-content-secondary leading-relaxed mb-3">
+                    Since your payment options depend on the currency you choose, they now live together. Tap to update either one.
+                  </p>
+                  <button
+                    onClick={() => {
+                      setShowExistingCustomerTooltip(false);
+                      setHasSeenExistingCustomerTooltip(true);
+                    }}
+                    className="text-sm font-semibold text-wise-content-secondary underline"
+                  >
+                    Got it
+                  </button>
+                </div>
+              </motion.div>
+            )}
+          </>
         )}
       </AnimatePresence>
     </motion.div>

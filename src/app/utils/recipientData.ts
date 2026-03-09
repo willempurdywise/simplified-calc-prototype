@@ -20,9 +20,42 @@ export interface RecipientProfile {
   lastUsed?: string;
   notes?: string;
   defaultCurrency?: string; // For Wise users who can receive multiple currencies
+  isMyAccount?: boolean; // Flag for user's own accounts
 }
 
 export const RECIPIENT_PROFILES: RecipientProfile[] = [
+  {
+    id: 'joe-smith-jpmorgan',
+    type: 'user',
+    name: 'Joe Smith',
+    avatar: '/user-avs/male/1.png',
+    accountNumber: '12345',
+    bankName: 'JP Morgan Ch..',
+    badges: [
+      { type: 'image', src: '/banks/us/jpmorgan.webp' },
+      { flag: '/flags/United States.svg' }
+    ],
+    email: 'joe.smith@email.com',
+    phone: '+1 555 987 6543',
+    lastUsed: '2025-07-23',
+    isMyAccount: true
+  },
+  {
+    id: 'joseph-smith-barclays',
+    type: 'user',
+    name: 'Joseph Smith',
+    avatar: '/user-avs/male/1.png',
+    accountNumber: '67890',
+    bankName: 'Barclays',
+    badges: [
+      { type: 'image', src: '/banks/uk/barclays.webp' },
+      { flag: '/flags/United Kingdom.svg' }
+    ],
+    email: 'joseph.smith@email.com',
+    phone: '+44 7700 900999',
+    lastUsed: '2025-07-23',
+    isMyAccount: true
+  },
   {
     id: 'joanne-d',
     type: 'user',
@@ -121,7 +154,6 @@ export const RECIPIENT_PROFILES: RecipientProfile[] = [
     avatar: '/user-avs/female/12.png',
     accountNumber: '23456',
     bankName: 'Monzo Bank L..',
-    handle: 'Monzo',
     badges: [
       { flag: '/flags/United Kingdom.svg' }
     ],
@@ -134,7 +166,8 @@ export const RECIPIENT_PROFILES: RecipientProfile[] = [
     type: 'user',
     name: 'Joanne Davis',
     avatar: '/user-avs/female/1.png',
-    handle: '@joanned74',
+    accountNumber: '45123',
+    bankName: 'Bank of Amer..',
     badges: [
       { flag: '/flags/United States.svg' }
     ],
@@ -147,7 +180,8 @@ export const RECIPIENT_PROFILES: RecipientProfile[] = [
     type: 'user',
     name: 'Alex Taylor',
     avatar: '/user-avs/male/8.png',
-    handle: '@alextaylor',
+    accountNumber: '34567',
+    bankName: 'UBS Switzerl..',
     badges: [
       { flag: '/flags/Switzerland.svg' }
     ],
@@ -188,7 +222,8 @@ export const RECIPIENT_PROFILES: RecipientProfile[] = [
     type: 'user',
     name: 'Maria Gonzalez',
     avatar: '/user-avs/female/20.png',
-    handle: '@mariag',
+    accountNumber: '56789',
+    bankName: 'Banco Santand..',
     badges: [
       { flag: '/flags/Spain.svg' }
     ],
@@ -199,11 +234,15 @@ export const RECIPIENT_PROFILES: RecipientProfile[] = [
 ];
 
 export function getRecentRecipients(): RecipientProfile[] {
-  return RECIPIENT_PROFILES.slice(0, 6);
+  return RECIPIENT_PROFILES.filter(recipient => !recipient.isMyAccount).slice(0, 6);
 }
 
 export function getAllRecipients(): RecipientProfile[] {
-  return RECIPIENT_PROFILES;
+  return [...RECIPIENT_PROFILES].sort((a, b) => a.name.localeCompare(b.name));
+}
+
+export function getMyAccounts(): RecipientProfile[] {
+  return RECIPIENT_PROFILES.filter(recipient => recipient.isMyAccount === true);
 }
 
 export function searchRecipients(query: string): RecipientProfile[] {

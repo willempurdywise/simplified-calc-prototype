@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { X, Search } from 'lucide-react';
+import { X, Search, Plus, Upload } from 'lucide-react';
 import { motion } from 'framer-motion';
 import Button from '@/app/components/Button';
-import { getRecentRecipients, getAllRecipients, RecipientProfile, isWiseRecipient } from '@/app/utils/recipientData';
+import { getRecentRecipients, getAllRecipients, getMyAccounts, RecipientProfile, isWiseRecipient } from '@/app/utils/recipientData';
 import Image from 'next/image';
 
 interface RecipientSelectionViewProps {
@@ -20,6 +20,8 @@ export function RecipientSelectionView({ direction, onSelectRecipient, onBack }:
   const getFilteredRecipients = () => {
     if (filter === 'recent') {
       return recentRecipients;
+    } else if (filter === 'my-accounts') {
+      return getMyAccounts();
     }
     return allRecipients;
   };
@@ -35,7 +37,7 @@ export function RecipientSelectionView({ direction, onSelectRecipient, onBack }:
       <button
         key={recipient.id}
         onClick={() => onSelectRecipient(recipient)}
-        className="flex items-center gap-3 py-3 w-full hover:bg-wise-background-neutral rounded-lg transition-colors"
+        className="flex items-center gap-3 py-3 w-full rounded-lg"
       >
         <div className="relative flex-shrink-0">
           {hasImage ? (
@@ -57,7 +59,7 @@ export function RecipientSelectionView({ direction, onSelectRecipient, onBack }:
           )}
           {(flagBadge || isWise) && (
             <div
-              className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full border-2 border-white flex items-center justify-center overflow-hidden"
+              className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full border-2 border-white bg-white flex items-center justify-center overflow-hidden"
               style={isWise ? { backgroundColor: '#9FE870' } : undefined}
             >
               {isWise ? (
@@ -67,13 +69,15 @@ export function RecipientSelectionView({ direction, onSelectRecipient, onBack }:
                   </svg>
                 </div>
               ) : (
-                <Image
-                  src={flagBadge!.flag!}
-                  alt="Flag"
-                  width={20}
-                  height={20}
-                  className="object-cover w-full h-full"
-                />
+                <div className="w-full h-full rounded-full border border-wise-border-neutral overflow-hidden bg-white">
+                  <Image
+                    src={flagBadge!.flag!}
+                    alt="Flag"
+                    width={20}
+                    height={20}
+                    className="object-cover w-full h-full"
+                  />
+                </div>
               )}
             </div>
           )}
@@ -138,19 +142,26 @@ export function RecipientSelectionView({ direction, onSelectRecipient, onBack }:
       exit="exit"
       transition={{ duration: 0.3, ease: [0.4, 0, 0.2, 1] }}
     >
-      {/* Header - Close Button and Add Recipient */}
+      {/* Header - Close Button and Add/Upload Buttons */}
       <div className="px-4 py-4 flex justify-between items-center">
-        <Button variant="neutral-grey" size="large" iconOnly onClick={onBack}>
+        <Button variant="neutral-grey" size="medium" iconOnly onClick={onBack}>
           <X className="h-6 w-6" />
         </Button>
 
-        <Button variant="primary" size="small">
-          Add recipient
-        </Button>
+        <div className="flex gap-2">
+          <Button variant="primary" size="small">
+            <Plus className="h-4 w-4" />
+            Add
+          </Button>
+          <Button variant="neutral-grey" size="small">
+            <Upload className="h-4 w-4" />
+            Upload
+          </Button>
+        </div>
       </div>
 
       {/* Title - Centered */}
-      <div className="px-4 pb-6 text-center">
+      <div className="px-4 pt-6 pb-6 text-center">
         <h1 className="font-wise text-4xl uppercase font-extrabold text-wise-content-primary leading-none">
           WHO ARE YOU<br />SENDING TO?
         </h1>
@@ -158,13 +169,13 @@ export function RecipientSelectionView({ direction, onSelectRecipient, onBack }:
 
 
       {/* Filter Tabs */}
-      <div className="px-4 mb-4 flex gap-2 flex-nowrap">
+      <div className="px-4 mt-4 mb-4 flex gap-2 flex-nowrap">
         <button
           onClick={() => setFilter('recent')}
-          className={`px-4 py-1 rounded-full font-semibold text-sm transition-colors whitespace-nowrap ${
+          className={`px-4 py-1 rounded-full font-semibold text-sm transition-colors whitespace-nowrap border ${
             filter === 'recent'
-              ? 'bg-wise-interactive-primary'
-              : 'bg-white border border-wise-border-neutral text-wise-content-primary'
+              ? 'bg-wise-interactive-primary border-transparent'
+              : 'bg-white border-wise-border-neutral text-wise-content-primary'
           }`}
           style={filter === 'recent' ? { color: 'rgb(159, 232, 112)' } : {}}
         >
@@ -172,10 +183,10 @@ export function RecipientSelectionView({ direction, onSelectRecipient, onBack }:
         </button>
         <button
           onClick={() => setFilter('my-accounts')}
-          className={`px-4 py-1 rounded-full font-semibold text-sm transition-colors whitespace-nowrap ${
+          className={`px-4 py-1 rounded-full font-semibold text-sm transition-colors whitespace-nowrap border ${
             filter === 'my-accounts'
-              ? 'bg-wise-interactive-primary'
-              : 'bg-white border border-wise-border-neutral text-wise-content-primary'
+              ? 'bg-wise-interactive-primary border-transparent'
+              : 'bg-white border-wise-border-neutral text-wise-content-primary'
           }`}
           style={filter === 'my-accounts' ? { color: 'rgb(159, 232, 112)' } : {}}
         >
@@ -183,10 +194,10 @@ export function RecipientSelectionView({ direction, onSelectRecipient, onBack }:
         </button>
         <button
           onClick={() => setFilter('all')}
-          className={`px-4 py-1 rounded-full font-semibold text-sm transition-colors whitespace-nowrap ${
+          className={`px-4 py-1 rounded-full font-semibold text-sm transition-colors whitespace-nowrap border ${
             filter === 'all'
-              ? 'bg-wise-interactive-primary'
-              : 'bg-white border border-wise-border-neutral text-wise-content-primary'
+              ? 'bg-wise-interactive-primary border-transparent'
+              : 'bg-white border-wise-border-neutral text-wise-content-primary'
           }`}
           style={filter === 'all' ? { color: 'rgb(159, 232, 112)' } : {}}
         >
@@ -199,7 +210,7 @@ export function RecipientSelectionView({ direction, onSelectRecipient, onBack }:
       </div>
 
       {/* Recipients List */}
-      <div className="flex-1 overflow-y-auto px-4 pb-6">
+      <div className="flex-1 overflow-y-auto px-4 pt-6 pb-6">
         {filteredRecipients.map(renderRecipient)}
       </div>
     </motion.div>

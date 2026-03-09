@@ -27,6 +27,11 @@ export interface PaymentMethodOption {
   icon?: string;             // Optional: identifier for icon/logo
   accountName?: string;      // Container account name (e.g., 'Main account', 'Savings')
   balance?: string;          // Balance amount with currency
+  fee?: string;              // Fee estimate (e.g., '2.50 GBP') - single currency
+  fees?: Record<string, string>; // Fees by currency (e.g., { GBP: '4.50 GBP', EUR: '5.00 EUR', USD: '5.50 USD' })
+  deliveryEstimate?: string; // Delivery estimate (e.g., 'in 2 hours')
+  saved?: boolean;           // Whether this is a saved payment method (specific account/card)
+  accountEnding?: string;    // Last 4 digits for saved cards/accounts
 }
 
 /**
@@ -142,34 +147,11 @@ export const EXTERNAL_PAYMENT_METHODS: PaymentMethodOption[] = [
     truncatedDisplay: 'Barclays',
     type: 'external',
     currencies: ['GBP'],
-    icon: 'barclays'
-  },
-  {
-    id: 'hsbc-gbp',
-    paymentMethodName: 'Bank account',
-    bankName: 'HSBC',
-    truncatedDisplay: 'HSBC',
-    type: 'external',
-    currencies: ['GBP'],
-    icon: 'hsbc'
-  },
-  {
-    id: 'lloyds-gbp',
-    paymentMethodName: 'Bank account',
-    bankName: 'Lloyds Bank',
-    truncatedDisplay: 'Lloyds Bank',
-    type: 'external',
-    currencies: ['GBP'],
-    icon: 'lloyds'
-  },
-  {
-    id: 'natwest-gbp',
-    paymentMethodName: 'Bank account',
-    bankName: 'NatWest',
-    truncatedDisplay: 'NatWest',
-    type: 'external',
-    currencies: ['GBP'],
-    icon: 'natwest'
+    icon: 'barclays',
+    fee: '2.50 GBP',
+    deliveryEstimate: 'in 2 hours',
+    saved: true,
+    accountEnding: '1234'
   },
 
   // US Banks (USD)
@@ -180,7 +162,11 @@ export const EXTERNAL_PAYMENT_METHODS: PaymentMethodOption[] = [
     truncatedDisplay: 'Bank of Am..',
     type: 'external',
     currencies: ['USD'],
-    icon: 'bofa'
+    icon: 'bofa',
+    fee: '3.25 USD',
+    deliveryEstimate: 'by tomorrow',
+    saved: true,
+    accountEnding: '7890'
   },
   {
     id: 'chase-usd',
@@ -189,7 +175,11 @@ export const EXTERNAL_PAYMENT_METHODS: PaymentMethodOption[] = [
     truncatedDisplay: 'Chase',
     type: 'external',
     currencies: ['USD'],
-    icon: 'chase'
+    icon: 'chase',
+    fee: '3.25 USD',
+    deliveryEstimate: 'by tomorrow',
+    saved: true,
+    accountEnding: '2345'
   },
   {
     id: 'wells-fargo-usd',
@@ -198,7 +188,11 @@ export const EXTERNAL_PAYMENT_METHODS: PaymentMethodOption[] = [
     truncatedDisplay: 'Wells Fargo',
     type: 'external',
     currencies: ['USD'],
-    icon: 'wellsfargo'
+    icon: 'wellsfargo',
+    fee: '3.25 USD',
+    deliveryEstimate: 'by tomorrow',
+    saved: true,
+    accountEnding: '6789'
   },
 
   // EU Banks (EUR)
@@ -209,7 +203,11 @@ export const EXTERNAL_PAYMENT_METHODS: PaymentMethodOption[] = [
     truncatedDisplay: 'Deutsche Ba..',
     type: 'external',
     currencies: ['EUR'],
-    icon: 'deutsche'
+    icon: 'deutsche',
+    fee: '2.80 EUR',
+    deliveryEstimate: 'in 3 hours',
+    saved: true,
+    accountEnding: '0123'
   },
   {
     id: 'bnp-paribas-eur',
@@ -218,18 +216,61 @@ export const EXTERNAL_PAYMENT_METHODS: PaymentMethodOption[] = [
     truncatedDisplay: 'BNP Paribas',
     type: 'external',
     currencies: ['EUR'],
-    icon: 'bnp'
+    icon: 'bnp',
+    fee: '2.80 EUR',
+    deliveryEstimate: 'in 3 hours',
+    saved: true,
+    accountEnding: '4567'
   },
 
-  // Cards (multi-currency)
+  // Cards (multi-currency) - Available options
   {
-    id: 'visa-card',
+    id: 'debit-card',
     paymentMethodName: 'Debit card',
-    bankName: 'Visa',
-    truncatedDisplay: 'Visa',
+    bankName: 'Debit card',
+    truncatedDisplay: 'Debit card',
     type: 'external',
     currencies: ['GBP', 'EUR', 'USD'],
-    icon: 'visa'
+    icon: 'visa',
+    fees: {
+      GBP: '4.50 GBP',
+      EUR: '5.00 EUR',
+      USD: '5.50 USD'
+    },
+    deliveryEstimate: 'instantly',
+    saved: false
+  },
+  {
+    id: 'credit-card',
+    paymentMethodName: 'Credit card',
+    bankName: 'Credit card',
+    truncatedDisplay: 'Credit card',
+    type: 'external',
+    currencies: ['GBP', 'EUR', 'USD'],
+    icon: 'mastercard',
+    fees: {
+      GBP: '5.00 GBP',
+      EUR: '5.50 EUR',
+      USD: '6.00 USD'
+    },
+    deliveryEstimate: 'instantly',
+    saved: false
+  },
+  {
+    id: 'apple-pay',
+    paymentMethodName: 'Apple Pay',
+    bankName: 'Apple Pay',
+    truncatedDisplay: 'Apple Pay',
+    type: 'external',
+    currencies: ['GBP', 'EUR', 'USD'],
+    icon: 'apple',
+    fees: {
+      GBP: '4.50 GBP',
+      EUR: '5.00 EUR',
+      USD: '5.50 USD'
+    },
+    deliveryEstimate: 'instantly',
+    saved: false
   },
   {
     id: 'mastercard-card',

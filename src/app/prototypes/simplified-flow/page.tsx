@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { AnimatePresence } from 'framer-motion';
 import { LaunchpadView } from './LaunchpadView';
 import { RecipientSelectionView } from './RecipientSelectionView';
@@ -12,7 +13,10 @@ import { getBestPaymentMethodForRecipient } from '@/app/utils/paymentMethodData'
 
 export type SendFlowStep = 'launchpad' | 'recipient' | 'calculator' | 'schedule';
 
-export default function SendFlowPage() {
+function SendFlowContent() {
+  const searchParams = useSearchParams();
+  const urlSkipTooltips = searchParams.get('skipTooltips') === 'true';
+
   const [currentStep, setCurrentStep] = useState<SendFlowStep>('launchpad');
   const [direction, setDirection] = useState<'forward' | 'backward'>('forward');
   const [selectedRecipient, setSelectedRecipient] = useState<RecipientProfile | null>(null);
@@ -25,6 +29,9 @@ export default function SendFlowPage() {
   const [referenceText, setReferenceText] = useState('');
   const [referenceText2, setReferenceText2] = useState('');
   const [newCustomerMode, setNewCustomerMode] = useState(false);
+  const [skipTooltips, setSkipTooltips] = useState(false);
+  const [showTooltipToggleNotification, setShowTooltipToggleNotification] = useState(false);
+  const [tooltipToggleMessage, setTooltipToggleMessage] = useState('');
 
   const handleStartSend = () => {
     setDirection('forward');
@@ -93,15 +100,51 @@ export default function SendFlowPage() {
     }
   };
 
-  // Keyboard shortcut for flow visualization (Shift + F)
+  // Sync skipTooltips with URL parameter and sessionStorage
+  useEffect(() => {
+    console.log('skipTooltips useEffect running, urlSkipTooltips:', urlSkipTooltips);
+    if (urlSkipTooltips) {
+      // URL parameter takes precedence
+      console.log('Setting skipTooltips to TRUE from URL parameter');
+      setSkipTooltips(true);
+      sessionStorage.setItem('skipTooltips', 'true');
+    } else {
+      // Check sessionStorage
+      const stored = sessionStorage.getItem('skipTooltips');
+      console.log('Checking sessionStorage, stored value:', stored);
+      setSkipTooltips(stored === 'true');
+    }
+  }, [urlSkipTooltips]);
+
+  // Keyboard shortcuts: Shift+F for flow visualization, Shift+T for tooltip toggle
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
+      console.log('Key pressed:', event.key, 'Shift:', event.shiftKey);
+
       if (event.shiftKey && event.key === 'F') {
         event.preventDefault();
         setShowFlowVisualization(prev => !prev);
       }
+
+      if (event.shiftKey && (event.key === 'T' || event.key === 't')) {
+        event.preventDefault();
+        console.log('Shift+T detected!');
+        setSkipTooltips(prev => {
+          const newValue = !prev;
+          sessionStorage.setItem('skipTooltips', newValue.toString());
+          console.log('Tooltips toggle:', newValue ? 'DISABLED' : 'ENABLED');
+
+          // Show notification
+          setTooltipToggleMessage(newValue ? 'Tooltips disabled' : 'Tooltips enabled');
+          setShowTooltipToggleNotification(true);
+          setTimeout(() => setShowTooltipToggleNotification(false), 2000);
+
+          return newValue;
+        });
+      }
     };
 
+    console.log('Keyboard event listener attached');
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
@@ -112,7 +155,7 @@ export default function SendFlowPage() {
         <div className="relative w-full max-w-md mx-auto" style={{ aspectRatio: '9/19.5', maxHeight: '90vh' }}>
           <div className="absolute inset-0 bg-black rounded-[3rem] shadow-2xl overflow-hidden">
             <div className="absolute inset-2 bg-white rounded-[2.5rem] overflow-hidden">
-              <AnimatePresence initial={false} custom={direction}>
+              <AnimatePresence mode="wait" initial={false} custom={direction}>
                 {currentStep === 'launchpad' && (
                   <LaunchpadView key="launchpad" onStartSend={handleStartSend} />
                 )}
@@ -147,6 +190,7 @@ export default function SendFlowPage() {
                     onBack={handleBack}
                     newCustomerMode={newCustomerMode}
                     initialShowKeyboard={true}
+                    skipTooltips={skipTooltips}
                   />
                 )}
                 {currentStep === 'schedule' && (
@@ -205,5 +249,13 @@ export default function SendFlowPage() {
         />
       )}
     </>
+  );
+}
+
+export default function SendFlowPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-gray-100 flex items-center justify-center"><div>Loading...</div></div>}>
+      <SendFlowContent />
+    </Suspense>
   );
 }

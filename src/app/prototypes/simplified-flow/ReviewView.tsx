@@ -43,7 +43,7 @@ export function ReviewView({
       <div className="h-full bg-wise-background-screen flex flex-col">
         {/* Header */}
         <div className="px-4 py-4 flex justify-between items-center">
-          <Button variant="neutral-grey" size="large" iconOnly onClick={onBack}>
+          <Button variant="neutral-grey" size="medium" iconOnly onClick={onBack}>
             <ArrowLeft className="h-5 w-5" />
           </Button>
 

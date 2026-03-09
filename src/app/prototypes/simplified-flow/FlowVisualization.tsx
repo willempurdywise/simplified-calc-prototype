@@ -117,6 +117,7 @@ export function FlowVisualization({
           onContinue={() => {}}
           onBack={() => {}}
           initialReviewDetailsLoaded={true}
+          skipTooltips={true}
         />
       ),
     },
@@ -142,6 +143,7 @@ export function FlowVisualization({
           onContinue={() => {}}
           onBack={() => {}}
           initialReviewDetailsLoaded={true}
+          skipTooltips={true}
         />
       ),
     },
@@ -168,6 +170,34 @@ export function FlowVisualization({
           onBack={() => {}}
           initialShowKeyboard={false}
           initialReviewDetailsLoaded={true}
+          skipTooltips={true}
+        />
+      ),
+    },
+    {
+      name: 'Calculator (FTU Tooltip)',
+      stepId: 'calculator-ftu',
+      description: 'First time user tooltip shown',
+      component: (
+        <CalculatorReviewView
+          recipient={selectedRecipient}
+          fromAmount={reviewState.fromAmount}
+          toAmount={reviewState.toAmount}
+          fromCurrency={reviewState.fromCurrency}
+          toCurrency={reviewState.toCurrency}
+          selectedPaymentMethodId={reviewState.selectedPaymentMethodId}
+          referenceText={displayReferenceText}
+          referenceText2={displayReferenceText2}
+          onFromAmountChange={(val) => setReviewState(s => ({ ...s, fromAmount: val }))}
+          onToAmountChange={(val) => setReviewState(s => ({ ...s, toAmount: val }))}
+          onFromCurrencyChange={(val) => setReviewState(s => ({ ...s, fromCurrency: val }))}
+          onToCurrencyChange={(val) => setReviewState(s => ({ ...s, toCurrency: val }))}
+          onPaymentMethodChange={(val) => setReviewState(s => ({ ...s, selectedPaymentMethodId: val }))}
+          onContinue={() => {}}
+          onBack={() => {}}
+          initialShowKeyboard={false}
+          initialReviewDetailsLoaded={true}
+          skipTooltips={false}
         />
       ),
     },
@@ -210,6 +240,7 @@ export function FlowVisualization({
           initialShowKeyboard={false}
           initialReviewDetailsLoaded={true}
           initialShowAlphaKeyboard={true}
+          skipTooltips={true}
         />
       ),
     },
@@ -237,6 +268,7 @@ export function FlowVisualization({
           initialShowKeyboard={false}
           initialReviewDetailsLoaded={true}
           initialShowRecipientDetails={true}
+          skipTooltips={true}
         />
       ),
     },
@@ -271,6 +303,7 @@ export function FlowVisualization({
           newCustomerMode={true}
           initialShowKeyboard={true}
           initialReviewDetailsLoaded={false}
+          skipTooltips={true}
         />
       ),
     },
@@ -296,6 +329,7 @@ export function FlowVisualization({
           newCustomerMode={true}
           initialShowKeyboard={true}
           initialReviewDetailsLoaded={false}
+          skipTooltips={true}
         />
       ),
     },
@@ -322,6 +356,34 @@ export function FlowVisualization({
           newCustomerMode={true}
           initialShowKeyboard={false}
           initialReviewDetailsLoaded={true}
+          skipTooltips={true}
+        />
+      ),
+    },
+    {
+      name: 'Calculator (FTU Tooltip)',
+      stepId: 'new-customer-ftu',
+      description: 'New customer first time tooltip',
+      component: (
+        <CalculatorReviewView
+          recipient={null}
+          fromAmount={newCustomerReviewState.fromAmount}
+          toAmount={newCustomerReviewState.toAmount}
+          fromCurrency={newCustomerReviewState.fromCurrency}
+          toCurrency={newCustomerReviewState.toCurrency}
+          selectedPaymentMethodId={newCustomerReviewState.selectedPaymentMethodId}
+          referenceText="Invoice 12345"
+          onFromAmountChange={(val) => setNewCustomerReviewState(s => ({ ...s, fromAmount: val }))}
+          onToAmountChange={(val) => setNewCustomerReviewState(s => ({ ...s, toAmount: val }))}
+          onFromCurrencyChange={(val) => setNewCustomerReviewState(s => ({ ...s, fromCurrency: val }))}
+          onToCurrencyChange={(val) => setNewCustomerReviewState(s => ({ ...s, toCurrency: val }))}
+          onPaymentMethodChange={(val) => setNewCustomerReviewState(s => ({ ...s, selectedPaymentMethodId: val }))}
+          onContinue={() => {}}
+          onBack={() => {}}
+          newCustomerMode={true}
+          initialShowKeyboard={false}
+          initialReviewDetailsLoaded={true}
+          skipTooltips={false}
         />
       ),
     },

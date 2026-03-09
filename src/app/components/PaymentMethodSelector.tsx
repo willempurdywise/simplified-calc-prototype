@@ -88,7 +88,7 @@ export function PaymentMethodSelector({
       >
       {/* Header - Close Button */}
       <div className="px-4 py-4 flex justify-start items-center flex-shrink-0">
-        <Button variant="neutral-grey" size="large" iconOnly onClick={onClose}>
+        <Button variant="neutral-grey" size="medium" iconOnly onClick={onClose}>
           <X className="h-6 w-6" />
         </Button>
       </div>
@@ -102,28 +102,39 @@ export function PaymentMethodSelector({
 
         {/* Currency Pills - Show in new customer mode */}
         {mode === 'new-customer' && (
-          <div className="px-6 pb-4 flex-shrink-0">
-            <div className="flex items-center gap-2">
-              {availableCurrencies.map((curr) => (
+          <>
+            <div className="px-6 pb-4 flex-shrink-0">
+              <p className="text-sm font-semibold text-wise-content-primary mb-2">Pay for transfer in</p>
+              <div className="flex items-center gap-2">
+                {availableCurrencies.map((curr) => (
+                  <button
+                    key={curr}
+                    onClick={() => {
+                      setSelectedCurrencyFilter(curr);
+                      if (onCurrencyChange) {
+                        onCurrencyChange(curr);
+                      }
+                    }}
+                    className={`px-3 py-1.5 rounded-full text-sm font-medium transition-colors ${
+                      selectedCurrencyFilter === curr
+                        ? 'bg-wise-interactive-primary text-white'
+                        : 'bg-wise-background-neutral text-wise-content-secondary'
+                    }`}
+                  >
+                    {curr}
+                  </button>
+                ))}
                 <button
-                  key={curr}
-                  onClick={() => {
-                    setSelectedCurrencyFilter(curr);
-                    if (onCurrencyChange) {
-                      onCurrencyChange(curr);
-                    }
-                  }}
-                  className={`px-4 py-2 rounded-full text-sm font-medium transition-colors ${
-                    selectedCurrencyFilter === curr
-                      ? 'bg-wise-interactive-primary text-white'
-                      : 'bg-wise-background-neutral text-wise-content-secondary hover:bg-wise-interactive-neutral-grey-light'
-                  }`}
+                  className="px-3 py-1.5 rounded-full text-sm font-medium bg-wise-background-neutral text-wise-content-secondary"
                 >
-                  {curr}
+                  ...
                 </button>
-              ))}
+              </div>
             </div>
-          </div>
+            <div className="px-6 py-2">
+              <div className="border-t border-wise-border-neutral" />
+            </div>
+          </>
         )}
 
         {/* Tabs - Only show in standard mode */}
@@ -148,7 +159,7 @@ export function PaymentMethodSelector({
                     : 'text-wise-content-secondary'
                 }`}
               >
-                External
+                Other
               </button>
             </div>
           </div>
@@ -156,30 +167,34 @@ export function PaymentMethodSelector({
 
         {/* Currency Filter Pills - Only show on External tab in standard mode */}
         {mode === 'standard' && activeTab === 'external' && (
-          <div className="px-6 pb-4 flex-shrink-0">
-            <div className="flex items-center gap-2">
-              {availableCurrencies.slice(0, 3).map((curr) => (
+          <>
+            <div className="px-6 pb-4 flex-shrink-0">
+              <p className="text-sm font-semibold text-wise-content-primary mb-2">Pay for transfer in</p>
+              <div className="flex items-center gap-2">
+                {availableCurrencies.map((curr) => (
+                  <button
+                    key={curr}
+                    onClick={() => setSelectedCurrencyFilter(curr)}
+                    className={`px-3 py-1.5 rounded-full text-sm font-medium transition-colors ${
+                      selectedCurrencyFilter === curr
+                        ? 'bg-wise-interactive-primary text-white'
+                        : 'bg-wise-background-neutral text-wise-content-secondary'
+                    }`}
+                  >
+                    {curr}
+                  </button>
+                ))}
                 <button
-                  key={curr}
-                  onClick={() => setSelectedCurrencyFilter(curr)}
-                  className={`px-3 py-1.5 rounded-full text-sm font-medium transition-colors ${
-                    selectedCurrencyFilter === curr
-                      ? 'bg-wise-interactive-primary text-white'
-                      : 'bg-wise-background-neutral text-wise-content-secondary hover:bg-wise-interactive-neutral-grey-light'
-                  }`}
-                >
-                  {curr}
-                </button>
-              ))}
-              {availableCurrencies.length > 3 && (
-                <button
-                  className="px-3 py-1.5 rounded-full text-sm font-medium bg-wise-background-neutral text-wise-content-secondary hover:bg-wise-interactive-neutral-grey-light transition-colors"
+                  className="px-3 py-1.5 rounded-full text-sm font-medium bg-wise-background-neutral text-wise-content-secondary"
                 >
                   ...
                 </button>
-              )}
+              </div>
             </div>
-          </div>
+            <div className="px-6 py-2">
+              <div className="border-t border-wise-border-neutral" />
+            </div>
+          </>
         )}
 
         {/* Method List */}
@@ -231,18 +246,41 @@ export function PaymentMethodSelector({
                   </div>
                 )
               ) : (
-                // External methods list
-                <div className="space-y-2">
-                  {currentMethods.length > 0 ? (
-                    currentMethods.map((method) => (
-                      <PaymentMethodItem
-                        key={method.id}
-                        method={method}
-                        isSelected={method.id === selectedMethodId}
-                        onSelect={handleSelect}
-                      />
-                    ))
-                  ) : (
+                // External methods list - grouped by saved/available
+                <div className="space-y-0">
+                  {currentMethods.filter(m => m.saved).length > 0 && (
+                    <div>
+                      <h3 className="text-lg font-semibold text-wise-content-primary mb-3 pt-4">Saved</h3>
+                      <div className="space-y-0">
+                        {currentMethods.filter(m => m.saved).map((method) => (
+                          <PaymentMethodItem
+                            key={method.id}
+                            method={method}
+                            isSelected={method.id === selectedMethodId}
+                            onSelect={handleSelect}
+                            currency={selectedCurrencyFilter}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  {currentMethods.filter(m => !m.saved).length > 0 && (
+                    <div>
+                      <h3 className="text-lg font-semibold text-wise-content-primary mb-3 pt-6">Available</h3>
+                      <div className="space-y-0">
+                        {currentMethods.filter(m => !m.saved).map((method) => (
+                          <PaymentMethodItem
+                            key={method.id}
+                            method={method}
+                            isSelected={method.id === selectedMethodId}
+                            onSelect={handleSelect}
+                            currency={selectedCurrencyFilter}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  {currentMethods.length === 0 && (
                     <div className="text-center py-8 text-wise-content-tertiary">
                       No payment methods available for {selectedCurrencyFilter}
                     </div>
@@ -262,6 +300,7 @@ interface PaymentMethodItemProps {
   isSelected: boolean;
   onSelect: (methodId: string) => void;
   showGenericOnly?: boolean; // Show only generic payment method name, not bank details
+  currency?: string; // Selected currency for displaying the correct fee
 }
 
 interface WiseAccountGroupProps {
@@ -290,12 +329,12 @@ function WiseAccountGroup({ accountName, methods, selectedMethodId, onSelect }: 
 
     // All accounts now just show the currency flag
     return (
-      <div className="w-10 h-10 rounded-full overflow-hidden flex-shrink-0">
+      <div className="w-8 h-8 rounded-full overflow-hidden flex-shrink-0">
         <Image
           src={getFlagPath(currency)}
           alt={currency}
-          width={40}
-          height={40}
+          width={32}
+          height={32}
         />
       </div>
     );
@@ -311,30 +350,23 @@ function WiseAccountGroup({ accountName, methods, selectedMethodId, onSelect }: 
             <button
               key={method.id}
               onClick={() => onSelect(method.id)}
-              className={`w-full flex items-center justify-between py-3 px-3 rounded-lg transition-colors ${
+              className={`w-full flex items-center justify-between py-3 rounded-lg ${
                 isSelected
                   ? 'bg-wise-green-light'
-                  : 'hover:bg-wise-background-neutral'
+                  : ''
               }`}
             >
               <div className="flex items-center gap-3">
                 {getAccountIcon(method)}
                 <div className="text-left">
-                  <p className="font-semibold text-wise-content-primary">
+                  <p className="font-medium text-wise-content-primary">
                     {method.balance}
                   </p>
                 </div>
               </div>
-              {isSelected && (
-                <div className="flex items-center justify-center w-6 h-6 bg-wise-interactive-primary rounded-full flex-shrink-0">
-                  <Check className="h-4 w-4 text-white" />
-                </div>
-              )}
-              {!isSelected && (
-                <div className="flex items-center justify-center flex-shrink-0">
-                  <ChevronRight className="h-5 w-5 text-wise-content-tertiary" />
-                </div>
-              )}
+              <div className="flex items-center justify-center flex-shrink-0">
+                <ChevronRight className="h-5 w-5 text-wise-content-tertiary" />
+              </div>
             </button>
           );
         })}
@@ -343,84 +375,78 @@ function WiseAccountGroup({ accountName, methods, selectedMethodId, onSelect }: 
   );
 }
 
-function PaymentMethodItem({ method, isSelected, onSelect, showGenericOnly = false }: PaymentMethodItemProps) {
-  // Get generic icon based on payment method type
-  const getGenericIcon = () => {
-    if (method.icon === 'visa' || method.icon === 'mastercard' || method.paymentMethodName.toLowerCase().includes('card')) {
-      return (
-        <div className="w-6 h-6 bg-gray-700 rounded-full flex items-center justify-center">
-          <span className="text-xs text-white font-bold">💳</span>
-        </div>
-      );
+function PaymentMethodItem({ method, isSelected, onSelect, showGenericOnly = false, currency }: PaymentMethodItemProps) {
+  // Get icon path based on payment method
+  const getIconPath = () => {
+    // Check for specific icons first
+    if (method.icon === 'barclays') {
+      return '/payment-methods/barclays.png';
     }
-    // Default generic icon
-    return (
-      <div className="w-6 h-6 bg-gray-400 rounded-full flex items-center justify-center">
-        <span className="text-xs text-white font-bold">
-          {method.paymentMethodName.charAt(0)}
-        </span>
-      </div>
-    );
+    if (method.icon === 'apple') {
+      return '/payment-methods/apple-pay.png';
+    }
+    // Check by payment method name/type
+    const nameLower = method.paymentMethodName.toLowerCase();
+    if (nameLower.includes('apple')) {
+      return '/payment-methods/apple-pay.png';
+    }
+    if (nameLower.includes('card') || method.icon === 'visa' || method.icon === 'mastercard') {
+      return '/payment-methods/card.png';
+    }
+    if (nameLower.includes('bank') || nameLower.includes('transfer')) {
+      return '/payment-methods/bank-transfer.svg';
+    }
+    // Default to bank transfer for other banks
+    return '/payment-methods/bank-transfer.svg';
   };
 
   return (
     <button
       onClick={() => onSelect(method.id)}
-      className={`w-full flex items-center justify-between py-4 px-4 rounded-xl transition-colors ${
+      className={`w-full flex items-center justify-between py-4 rounded-xl ${
         isSelected
           ? 'bg-wise-interactive-neutral-grey-light border-2 border-wise-interactive-primary'
-          : 'hover:bg-wise-background-neutral border-2 border-transparent'
+          : 'border-2 border-transparent'
       }`}
     >
       <div className="flex items-center gap-3">
-        {/* Icon/Logo placeholder */}
-        <div className="w-10 h-10 bg-wise-background-neutral rounded-full flex items-center justify-center flex-shrink-0">
-          {showGenericOnly ? (
-            getGenericIcon()
-          ) : method.icon === 'wise' ? (
-            <div className="w-6 h-6 bg-wise-green-forest rounded-full flex items-center justify-center">
-              <span className="text-xs text-white font-bold">W</span>
-            </div>
-          ) : method.icon === 'barclays' ? (
-            <div className="w-6 h-6 bg-blue-500 rounded-full flex items-center justify-center">
-              <span className="text-xs text-white font-bold">B</span>
-            </div>
-          ) : method.icon === 'hsbc' ? (
-            <div className="w-6 h-6 bg-red-600 rounded-full flex items-center justify-center">
-              <span className="text-xs text-white font-bold">H</span>
-            </div>
-          ) : method.icon === 'visa' || method.icon === 'mastercard' ? (
-            <div className="w-6 h-6 bg-gray-700 rounded-full flex items-center justify-center">
-              <span className="text-xs text-white font-bold">💳</span>
-            </div>
-          ) : (
-            <div className="w-6 h-6 bg-gray-400 rounded-full flex items-center justify-center">
-              <span className="text-xs text-white font-bold">
-                {method.bankName.charAt(0)}
-              </span>
-            </div>
-          )}
-        </div>
+        {/* Icon/Logo */}
+        {method.icon === 'wise' ? (
+          <div className="w-10 h-10 bg-wise-green-forest rounded-full flex items-center justify-center flex-shrink-0">
+            <span className="text-xs text-white font-bold">W</span>
+          </div>
+        ) : (
+          <div className="w-10 h-10 flex items-center justify-center flex-shrink-0">
+            <Image
+              src={getIconPath()}
+              alt={method.paymentMethodName}
+              width={64}
+              height={64}
+              className="object-contain w-10 h-10"
+            />
+          </div>
+        )}
 
         {/* Method Info */}
         <div className="text-left">
           <p className="font-semibold text-wise-content-primary">
             {showGenericOnly ? method.paymentMethodName : method.truncatedDisplay}
           </p>
-          {!showGenericOnly && (
-            <p className="text-sm text-wise-content-secondary">
-              {method.paymentMethodName}
-            </p>
-          )}
+          {!showGenericOnly && method.deliveryEstimate && (() => {
+            const displayFee = method.fees && currency ? method.fees[currency] : method.fee;
+            return displayFee && (
+              <p className="text-sm text-wise-content-secondary">
+                {displayFee} • Arrives {method.deliveryEstimate}
+              </p>
+            );
+          })()}
         </div>
       </div>
 
-      {/* Selected Indicator */}
-      {isSelected && (
-        <div className="flex items-center justify-center w-6 h-6 bg-wise-interactive-primary rounded-full flex-shrink-0">
-          <Check className="h-4 w-4 text-white" />
-        </div>
-      )}
+      {/* Chevron Indicator */}
+      <div className="flex items-center justify-center flex-shrink-0">
+        <ChevronRight className="h-5 w-5 text-wise-content-tertiary" />
+      </div>
     </button>
   );
 }
@@ -441,31 +467,58 @@ function NewCustomerPaymentMethodItem({
   const fee = amount > 0 ? (amount * method.feePercent) / 100 : 0;
   const feeFormatted = fee > 0 ? `${method.feePercent}% (${fee.toFixed(2)})` : `${method.feePercent}%`;
 
+  // Get icon path based on payment method name
+  const getIconPath = () => {
+    const nameLower = method.name.toLowerCase();
+    if (nameLower.includes('apple')) {
+      return '/payment-methods/apple-pay.png';
+    }
+    if (nameLower.includes('card') || nameLower.includes('debit') || nameLower.includes('credit')) {
+      return '/payment-methods/card.png';
+    }
+    if (nameLower.includes('bank') || nameLower.includes('transfer')) {
+      return '/payment-methods/bank-transfer.svg';
+    }
+    // Default to bank transfer
+    return '/payment-methods/bank-transfer.svg';
+  };
+
   return (
     <button
       onClick={() => onSelect(method.id)}
-      className={`w-full flex items-center justify-between py-4 px-4 rounded-xl transition-colors ${
+      className={`w-full flex items-center justify-between py-4 rounded-xl ${
         isSelected
           ? 'bg-wise-interactive-neutral-grey-light border-2 border-wise-interactive-primary'
-          : 'hover:bg-wise-background-neutral border-2 border-transparent'
+          : 'border-2 border-transparent'
       }`}
     >
-      {/* Method Info */}
-      <div className="text-left">
-        <p className="font-semibold text-wise-content-primary">
-          {method.name}
-        </p>
-        <p className="text-sm text-wise-content-secondary">
-          Fee: {feeFormatted} • {method.deliveryTime}
-        </p>
+      <div className="flex items-center gap-3">
+        {/* Icon/Logo */}
+        <div className="w-10 h-10 flex items-center justify-center flex-shrink-0">
+          <Image
+            src={getIconPath()}
+            alt={method.name}
+            width={64}
+            height={64}
+            className="object-contain w-10 h-10"
+          />
+        </div>
+
+        {/* Method Info */}
+        <div className="text-left">
+          <p className="font-semibold text-wise-content-primary">
+            {method.name}
+          </p>
+          <p className="text-sm text-wise-content-secondary">
+            {feeFormatted} • Arrives {method.deliveryTime}
+          </p>
+        </div>
       </div>
 
-      {/* Selected Indicator */}
-      {isSelected && (
-        <div className="flex items-center justify-center w-6 h-6 bg-wise-interactive-primary rounded-full flex-shrink-0">
-          <Check className="h-4 w-4 text-white" />
-        </div>
-      )}
+      {/* Chevron Indicator */}
+      <div className="flex items-center justify-center flex-shrink-0">
+        <ChevronRight className="h-5 w-5 text-wise-content-tertiary" />
+      </div>
     </button>
   );
 }
