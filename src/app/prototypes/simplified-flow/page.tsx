@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { AnimatePresence } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { LaunchpadView } from './LaunchpadView';
 import { RecipientSelectionView } from './RecipientSelectionView';
 import { CalculatorReviewView } from './CalculatorReviewView';
@@ -12,8 +12,12 @@ import { HomeMainView } from '../home/HomeMainView';
 import { RecipientProfile, getRecipientCurrency } from '@/app/utils/recipientData';
 import { getBestPaymentMethodForRecipient } from '@/app/utils/paymentMethodData';
 import { CountrySelectorView } from '@/app/components/CountrySelectorView';
+import { AddRecipientView } from './AddRecipientView';
+import { RecipientTypeView } from './RecipientTypeView';
+import { RecipientDetailsView } from './RecipientDetailsView';
 
 export type SendFlowStep = 'home' | 'launchpad' | 'recipient' | 'country-selector' | 'calculator' | 'review';
+export type AddRecipientStep = 'add-recipient' | 'recipient-type' | 'recipient-details' | null;
 
 function SendFlowContent() {
   const searchParams = useSearchParams();
@@ -32,6 +36,8 @@ function SendFlowContent() {
   const [referenceText, setReferenceText] = useState('');
   const [referenceText2, setReferenceText2] = useState('');
   const [newCustomerMode, setNewCustomerMode] = useState(false);
+  const [addRecipientStep, setAddRecipientStep] = useState<AddRecipientStep>(null);
+  const [addRecipientDirection, setAddRecipientDirection] = useState<'forward' | 'backward'>('forward');
   const [skipTooltips, setSkipTooltips] = useState(false);
   const [showTooltipToggleNotification, setShowTooltipToggleNotification] = useState(false);
   const [tooltipToggleMessage, setTooltipToggleMessage] = useState('');
@@ -76,6 +82,40 @@ function SendFlowContent() {
 
     setDirection('forward');
     setCurrentStep('calculator');
+  };
+
+
+  const handleAddRecipient = () => {
+    setAddRecipientDirection('forward');
+    setAddRecipientStep('add-recipient');
+  };
+
+  const handleAddRecipientClose = () => {
+    setAddRecipientStep(null);
+  };
+
+  const handleAddRecipientSelectBankDetails = () => {
+    setAddRecipientDirection('forward');
+    setAddRecipientStep('recipient-type');
+  };
+
+  const handleRecipientTypeBack = () => {
+    setAddRecipientDirection('backward');
+    setAddRecipientStep('add-recipient');
+  };
+
+  const handleRecipientTypeSelectSomeoneElse = () => {
+    setAddRecipientDirection('forward');
+    setAddRecipientStep('recipient-details');
+  };
+
+  const handleRecipientDetailsBack = () => {
+    setAddRecipientDirection('backward');
+    setAddRecipientStep('recipient-type');
+  };
+
+  const handleRecipientDetailsSave = () => {
+    setAddRecipientStep(null);
   };
 
   const handleCalculatorComplete = () => {
@@ -237,6 +277,7 @@ function SendFlowContent() {
                     onReferenceTextChange={setReferenceText}
                     onReferenceText2Change={setReferenceText2}
                     onContinue={handleCalculatorComplete}
+                    onAddRecipient={handleAddRecipient}
                     onBack={handleBack}
                     newCustomerMode={newCustomerMode}
                     initialShowKeyboard={true}
@@ -278,12 +319,51 @@ function SendFlowContent() {
                   />
                 )}
               </AnimatePresence>
+
+
+              {/* Add Recipient Modal Overlays */}
+              {/* Overlay background - persists across all modal steps */}
+              <AnimatePresence>
+                {addRecipientStep && (
+                  <motion.div
+                    key="modal-overlay"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    className="absolute inset-0 bg-black bg-opacity-50 z-40"
+                    onClick={handleAddRecipientClose}
+                  />
+                )}
+              </AnimatePresence>
+
+              {/* Modal screens */}
+              <AnimatePresence mode="wait">
+                {addRecipientStep === 'add-recipient' && (
+                  <AddRecipientView
+                    onClose={handleAddRecipientClose}
+                    onSelectBankDetails={handleAddRecipientSelectBankDetails}
+                    direction={addRecipientDirection}
+                  />
+                )}
+                {addRecipientStep === 'recipient-type' && (
+                  <RecipientTypeView
+                    onBack={handleRecipientTypeBack}
+                    onSelectSomeoneElse={handleRecipientTypeSelectSomeoneElse}
+                    direction={addRecipientDirection}
+                  />
+                )}
+                {addRecipientStep === 'recipient-details' && (
+                  <RecipientDetailsView
+                    onBack={handleRecipientDetailsBack}
+                    onSave={handleRecipientDetailsSave}
+                    direction={addRecipientDirection}
+                  />
+                )}
+              </AnimatePresence>
             </div>
           </div>
         </div>
       </div>
-
-      {/* Flow Visualization Overlay */}
       {showFlowVisualization && (
         <FlowVisualization
           referenceText={referenceText}

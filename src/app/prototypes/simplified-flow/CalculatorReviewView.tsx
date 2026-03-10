@@ -32,6 +32,7 @@ interface CalculatorReviewViewProps {
   initialShowAlphaKeyboard?: boolean;
   newCustomerMode?: boolean; // Show generic payment methods without bank details
   skipTooltips?: boolean; // Skip first-time tooltips for demo purposes
+  onAddRecipient?: () => void; // Callback for adding a new recipient
   // Reference props (optional, for external state management)
   referenceText?: string;
   referenceText2?: string;
@@ -59,6 +60,7 @@ export function CalculatorReviewView({
   initialShowAlphaKeyboard = false,
   newCustomerMode = false,
   skipTooltips = false,
+  onAddRecipient,
   referenceText: externalReferenceText,
   referenceText2: externalReferenceText2,
   onReferenceTextChange,
@@ -1385,7 +1387,7 @@ export function CalculatorReviewView({
             initial={{ y: 0 }}
             exit={{ y: "100%" }}
             transition={{ duration: 0.3, ease: [0.4, 0, 0.2, 1] }}
-            className="absolute bottom-0 left-0 right-0 pb-8"
+            className="absolute bottom-0 left-0 right-0 z-50 pb-8"
             style={{
               backgroundColor: '#D1D5DB',
               boxShadow: '0 -4px 20px rgba(0, 0, 0, 0.1)'
@@ -1793,7 +1795,7 @@ export function CalculatorReviewView({
           <Button
             variant="primary"
             size="large"
-            onClick={() => onContinue(quote)}
+            onClick={() => newCustomerMode && onAddRecipient ? onAddRecipient() : onContinue(quote)}
             disabled={!hasValidAmount}
             className="w-full"
           >

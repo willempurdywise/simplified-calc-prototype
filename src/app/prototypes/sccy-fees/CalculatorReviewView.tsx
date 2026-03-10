@@ -1274,7 +1274,7 @@ export function CalculatorReviewView({
             initial={{ y: 0 }}
             exit={{ y: "100%" }}
             transition={{ duration: 0.3, ease: [0.4, 0, 0.2, 1] }}
-            className="absolute bottom-0 left-0 right-0 pb-8"
+            className="absolute bottom-0 left-0 right-0 z-50 pb-8"
             style={{
               backgroundColor: '#D1D5DB',
               boxShadow: '0 -4px 20px rgba(0, 0, 0, 0.1)'
@@ -1367,7 +1367,7 @@ export function CalculatorReviewView({
               animate={{ y: 0 }}
               exit={{ y: "100%" }}
               transition={{ duration: 0.3, ease: [0.4, 0, 0.2, 1] }}
-              className="absolute bottom-0 left-0 right-0 pb-8 z-50"
+              className="fixed bottom-0 left-0 right-0 pb-8 z-50"
               style={{
                 backgroundColor: '#D1D5DB',
                 boxShadow: '0 -4px 20px rgba(0, 0, 0, 0.1)',

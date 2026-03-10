@@ -186,6 +186,35 @@ export const CountrySelectorView: React.FC<CountrySelectorViewProps> = ({
         {!searchQuery && (
           <>
             {/* Popular section */}
+          {/* Wise Recipient Banner */}
+          <div className="mb-4">
+            <button
+              className="w-full flex items-center gap-4 p-4 rounded-xl border-[1.5px] border-wise-border-neutral border-dashed hover:border-solid transition-all"
+              style={{ backgroundColor: 'rgba(22, 51, 0, 0.04)' }}
+              onClick={() => console.log('Wise recipient clicked')}
+            >
+              <div className="w-10 h-10 rounded-full bg-wise-interactive-accent flex items-center justify-center flex-shrink-0">
+                <Image
+                  src="/wise.svg"
+                  alt="Wise"
+                  width={24}
+                  height={24}
+                />
+              </div>
+              <div className="flex-1 text-left">
+                <p className="text-base font-semibold text-wise-content-primary leading-[1.5] tracking-[-0.011em]">
+                  Recipient on Wise?
+                </p>
+                <p className="text-sm text-wise-content-secondary leading-[1.55] tracking-[-0.006em]">
+                  Send to their international account
+                </p>
+              </div>
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" className="flex-shrink-0">
+                <path d="M6 12L10 8L6 4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-wise-content-primary"/>
+              </svg>
+            </button>
+          </div>
+
             <div className="mb-4">
               <h3 className="text-xs font-semibold text-wise-content-tertiary uppercase tracking-wider mb-3 px-4">
                 Popular
