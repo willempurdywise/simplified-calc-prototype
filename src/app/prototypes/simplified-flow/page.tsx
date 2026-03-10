@@ -303,7 +303,7 @@ function SendFlowContent() {
               </AnimatePresence>
 
               {/* Country Selector Overlay */}
-              <AnimatePresence mode="wait">
+              <AnimatePresence>
                 {currentStep === 'country-selector' && (
                   <CountrySelectorView
                     animationDirection={previousStep === 'calculator' ? 'left' : previousStep === 'home' ? 'up' : 'down'}
@@ -337,7 +337,7 @@ function SendFlowContent() {
               </AnimatePresence>
 
               {/* Modal screens */}
-              <AnimatePresence mode="wait">
+              <AnimatePresence>
                 {addRecipientStep === 'add-recipient' && (
                   <AddRecipientView
                     onClose={handleAddRecipientClose}
