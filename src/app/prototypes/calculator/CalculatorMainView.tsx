@@ -254,7 +254,7 @@ export const CalculatorMainView = React.memo<CalculatorMainViewProps>(function C
             transition={{ duration: 0.3 }}
           >
             <SendReceiveInput
-              label="You send"
+              label="From"
               value={fromAmount}
               onChange={onFromAmountChange}
               currencyValue={fromCurrency.code}

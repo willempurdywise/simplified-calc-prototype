@@ -868,7 +868,7 @@ export function CalculatorReviewView({
 
         <Button variant="neutral-grey" size="medium" iconOnly>
           <Image
-            src="/chat-balloon-ai.svg"
+            src="/ai-button.png"
             alt="AI Assistant"
             width={20}
             height={20}
@@ -886,7 +886,7 @@ export function CalculatorReviewView({
         {/* You Send - Label and Payment Method (always visible) */}
         <div className="mb-4">
           <div className="flex items-center gap-4">
-            <label className="font-semibold text-wise-content-primary whitespace-nowrap">{isSameCurrency ? 'Send from' : 'You send'}</label>
+            <label className="font-semibold text-wise-content-primary whitespace-nowrap">{'From'}</label>
             <div className="flex items-center gap-2 flex-1 justify-end">
               <button
                 ref={paymentMethodRef}
@@ -915,7 +915,7 @@ export function CalculatorReviewView({
                     className="flex items-center gap-1"
                   >
                     {isSameCurrency && selectedPaymentMethod?.type === 'wise' ? (
-                      // Same-currency Wise account: Show Wise icon without currency badge, account name first
+                      // Wise account: Show Wise icon, account name, currency
                       <>
                         <div className="w-5 h-5">
                           <Image
@@ -930,19 +930,28 @@ export function CalculatorReviewView({
                         <span className="text-sm font-semibold text-wise-content-secondary">{fromCurrency}</span>
                       </>
                     ) : (
-                      // Cross-currency or external: Show currency flag first, then payment method
+                      // External bank: Show bank icon/avatar, account name, currency
                       <>
                         <div className="w-5 h-5 rounded-full overflow-hidden border border-gray-200">
-                          <Image
-                            src={getFlagPath(fromCurrency)}
-                            alt={fromCurrency}
-                            width={20}
-                            height={20}
-                          />
+                          {selectedPaymentMethod?.icon ? (
+                            <Image
+                              src={selectedPaymentMethod.icon}
+                              alt={paymentMethodName}
+                              width={20}
+                              height={20}
+                            />
+                          ) : (
+                            <Image
+                              src={getFlagPath(fromCurrency)}
+                              alt={fromCurrency}
+                              width={20}
+                              height={20}
+                            />
+                          )}
                         </div>
-                        <span className="text-sm font-semibold text-wise-content-primary">{fromCurrency}</span>
+                        <span className="text-sm font-semibold text-wise-content-primary">{paymentMethodName}</span>
                         <span className="text-wise-content-tertiary text-[3px] leading-none mx-0">•</span>
-                        <span className="text-sm font-semibold text-wise-content-secondary">{paymentMethodName}</span>
+                        <span className="text-sm font-semibold text-wise-content-secondary">{fromCurrency}</span>
                       </>
                     )}
                   </motion.div>
@@ -974,7 +983,7 @@ export function CalculatorReviewView({
                 transition={{ duration: 0.3, ease: [0.4, 0, 0.2, 1] }}
                 className="flex items-center gap-4 mt-1 overflow-hidden"
               >
-                <label className="text-sm text-wise-content-tertiary whitespace-nowrap invisible">You send</label>
+                <label className="text-sm text-wise-content-tertiary whitespace-nowrap invisible">From</label>
                 <div className="flex items-center gap-2 flex-1 justify-end">
                   <button
                     onClick={() => {
@@ -1068,18 +1077,18 @@ export function CalculatorReviewView({
           </div>
         </div>
 
-        {/* Divider - Always visible between You send and They get/Send to */}
+        {/* Divider - Always visible between From and To/To */}
         <div className="border-t border-dashed border-wise-border-neutral my-6" />
 
-        {/* Send to section - Only show if recipient exists */}
+        {/* To section - Only show if recipient exists */}
         {recipient !== null && (
           <div className="mb-2">
             <div className="flex items-center gap-4 overflow-hidden">
               <label className="font-semibold text-wise-content-primary whitespace-nowrap flex items-center gap-1 flex-shrink min-w-0">
-                <span className="truncate">Send to</span>
+                <span className="truncate">To</span>
               </label>
               <div className="flex items-center gap-2 flex-shrink-0 ml-auto">
-                <button
+                  <button
                   onClick={() => setShowRecipientDetailsModal(true)}
                   className="flex items-center gap-1 px-2 py-1 border border-wise-border-neutral rounded-full flex-shrink-0 hover:bg-wise-background-neutral transition-colors">
                   <div className="w-5 h-5 rounded-full overflow-hidden border border-gray-200">
@@ -1090,19 +1099,19 @@ export function CalculatorReviewView({
                       height={20}
                     />
                   </div>
-                  <span className="text-sm font-semibold text-wise-content-primary">{toCurrency}</span>
                   {recipient?.name && (
                     <>
+                      <span className="text-sm font-semibold text-wise-content-primary">{truncateName(recipient.name)}</span>
                       <span className="text-wise-content-tertiary text-[3px] leading-none mx-0">•</span>
-                      <span className="text-sm font-semibold text-wise-content-secondary">{truncateName(recipient.name)}</span>
                     </>
                   )}
+                  <span className="text-sm font-semibold text-wise-content-secondary">{toCurrency}</span>
                   <ChevronRight className="h-4 w-4 text-wise-content-primary" />
                 </button>
               </div>
             </div>
             <div className="flex items-center gap-4 mt-1 overflow-hidden">
-              <label className="text-sm text-wise-content-tertiary whitespace-nowrap invisible">They get</label>
+              <label className="text-sm text-wise-content-tertiary whitespace-nowrap invisible">To</label>
               <div className="flex items-center gap-2 flex-1 justify-end">
                 <button
                   onClick={() => {
@@ -1201,7 +1210,7 @@ export function CalculatorReviewView({
           <div className="mb-2">
             <div className="flex items-center gap-4 overflow-hidden">
               <label className="font-semibold text-wise-content-primary whitespace-nowrap flex items-center gap-1 flex-shrink min-w-0">
-                <span className="truncate">They get</span>
+                <span className="truncate">To</span>
               </label>
               <div className="flex items-center gap-2 flex-shrink-0 ml-auto">
                 <button
@@ -1223,7 +1232,7 @@ export function CalculatorReviewView({
               </div>
             </div>
             <div className="flex items-center gap-4 mt-1 overflow-hidden">
-              <label className="text-sm text-wise-content-tertiary whitespace-nowrap invisible">They get</label>
+              <label className="text-sm text-wise-content-tertiary whitespace-nowrap invisible">To</label>
               <div className="flex items-center gap-2 flex-1 justify-end">
                 <button
                   onClick={() => {
@@ -1832,7 +1841,7 @@ export function CalculatorReviewView({
             {feesTab === 'breakdown' && (
               <div className="space-y-4">
                 <div className="flex justify-between py-3">
-                  <span className="text-wise-content-secondary">You send</span>
+                  <span className="text-wise-content-secondary">From</span>
                   <span className="font-semibold text-wise-content-primary">{formatAmount(parseFloat(fromAmount), fromCurrency)}</span>
                 </div>
                 <div className="border-t border-wise-border-neutral pt-3">

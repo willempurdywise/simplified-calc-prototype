@@ -118,6 +118,21 @@ export const RECIPIENT_PROFILES: RecipientProfile[] = [
     lastUsed: '2025-07-12'
   },
   {
+    id: 'clara-s-lloyds',
+    type: 'user',
+    name: 'Clara S.',
+    initials: 'CS',
+    accountNumber: '12003',
+    bankName: 'Lloyds',
+    badges: [
+      { type: 'image', src: '/banks/uk/lloyds.webp' },
+      { flag: '/flags/United Kingdom.svg' }
+    ],
+    email: 'clara.smith@email.com',
+    phone: '+44 7700 900456',
+    lastUsed: '2025-07-11'
+  },
+  {
     id: 'sarah-w',
     type: 'user',
     name: 'Sarah W.',
@@ -234,7 +249,7 @@ export const RECIPIENT_PROFILES: RecipientProfile[] = [
 ];
 
 export function getRecentRecipients(): RecipientProfile[] {
-  return RECIPIENT_PROFILES.filter(recipient => !recipient.isMyAccount).slice(0, 6);
+  return RECIPIENT_PROFILES.filter(recipient => !recipient.isMyAccount).slice(0, 7);
 }
 
 export function getAllRecipients(): RecipientProfile[] {

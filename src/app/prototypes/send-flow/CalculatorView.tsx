@@ -201,9 +201,9 @@ export function CalculatorView({
 
       {/* Calculator Content */}
       <div className="flex-1 flex flex-col px-4 py-4">
-        {/* You send */}
+        {/* From */}
         <div className="mb-4">
-          <label className="text-sm text-wise-content-tertiary mb-2 block">You send exactly</label>
+          <label className="text-sm text-wise-content-tertiary mb-2 block">From exactly</label>
           <div className="flex items-center gap-3">
             <button className="flex items-center gap-2 px-3 py-2 bg-wise-interactive-neutral-grey-mid rounded-full flex-shrink-0">
               <div className="w-6 h-6 rounded-full overflow-hidden">

@@ -1,15 +1,33 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { LaunchpadView } from './LaunchpadView';
 import { RecipientSelectionView } from './RecipientSelectionView';
 import { CalculatorReviewView } from './CalculatorReviewView';
 import { ScheduleView } from './ScheduleView';
 import { PaymentMethodSelector } from '@/app/components/PaymentMethodSelector';
 import { RecipientProfile } from '@/app/utils/recipientData';
+import { HomeMainView } from '../home/HomeMainView';
 interface FlowVisualizationProps {
   referenceText: string;
   referenceText2: string;
   onClose: () => void;
   onNavigateToStep?: (stepName: string, isNewCustomer: boolean) => void;
+}
+function NewCustomerHomeView() {
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const zeroBalanceHomeData = {
+        totalBalance: 0,
+        mainAccountBalance: '0',
+        mainAccountCurrency: 'GBP'
+      };
+      window.sessionStorage.setItem('homeData', JSON.stringify(zeroBalanceHomeData));
+      
+      // Force a small re-render to ensure AccountCarousel picks up the change
+      window.dispatchEvent(new Event('storage'));
+    }
+  }, []);
+
+  return <HomeMainView onNavigateTo={() => {}} animationDirection="right" />;
 }
 
 export function FlowVisualization({
@@ -281,6 +299,12 @@ export function FlowVisualization({
   ];
 
   const newCustomerFlowSteps = [
+    {
+      name: 'Home (Zero balance)',
+      stepId: 'new-customer-home',
+      description: 'New user with zero balances',
+      component: <NewCustomerHomeView />,
+    },
     {
       name: 'Calculator (Empty state)',
       stepId: 'new-customer-empty',

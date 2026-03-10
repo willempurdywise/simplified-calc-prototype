@@ -3,7 +3,7 @@ import CurrencyDropdown from './CurrencyDropdown';
 import { formatInputAmount } from '../utils/currencyService';
 
 interface SendReceiveInputProps {
-  label: 'You send' | 'Recipient gets';
+  label: 'From' | 'To';
   value?: string;
   onChange?: (value: string) => void;
   currencyValue?: string;

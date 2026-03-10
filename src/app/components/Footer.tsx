@@ -138,10 +138,10 @@ export default function Footer({
   };
 
   return (
-    <div 
+    <div
       className={`
-        fixed bottom-0 left-0 right-0 z-40
-        bg-wise-background-screen 
+        absolute bottom-0 left-0 right-0 z-40
+        bg-wise-background-screen
         border-t border-wise-border-neutral
         px-4 pt-2 pb-4
         ${className}

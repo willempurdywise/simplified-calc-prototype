@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { X, Check, ChevronRight } from 'lucide-react';
+import { X, Check, ChevronRight, CreditCard, Building2, Smartphone } from 'lucide-react';
 import Image from 'next/image';
 import Button from '@/app/components/Button';
 import {
@@ -376,28 +376,53 @@ function WiseAccountGroup({ accountName, methods, selectedMethodId, onSelect }: 
 }
 
 function PaymentMethodItem({ method, isSelected, onSelect, showGenericOnly = false, currency }: PaymentMethodItemProps) {
-  // Get icon path based on payment method
-  const getIconPath = () => {
-    // Check for specific icons first
-    if (method.icon === 'barclays') {
-      return '/payment-methods/barclays.png';
-    }
-    if (method.icon === 'apple') {
-      return '/payment-methods/apple-pay.png';
-    }
-    // Check by payment method name/type
+  // Determine which icon to show
+  const getPaymentIcon = () => {
     const nameLower = method.paymentMethodName.toLowerCase();
+    
+    // If it's a saved method with a bank icon, try to load it
+    if (method.icon && method.icon !== 'visa' && method.icon !== 'mastercard' && method.icon !== 'wise') {
+      const iconPath = `/banks/uk/${method.icon}.webp`;
+      return (
+        <div className="w-10 h-10 rounded-full overflow-hidden flex items-center justify-center bg-wise-interactive-neutral-grey flex-shrink-0">
+          <Image
+            src={iconPath}
+            alt={method.paymentMethodName}
+            width={40}
+            height={40}
+            className="object-cover"
+            onError={(e) => {
+              // Fallback to icon if image fails
+              e.currentTarget.style.display = 'none';
+            }}
+          />
+        </div>
+      );
+    }
+    
+    // Use Lucide icons for generic payment methods
     if (nameLower.includes('apple')) {
-      return '/payment-methods/apple-pay.png';
+      return (
+        <div className="w-10 h-10 rounded-full flex items-center justify-center bg-wise-interactive-neutral-grey flex-shrink-0">
+          <Smartphone className="h-5 w-5 text-wise-content-primary" />
+        </div>
+      );
     }
-    if (nameLower.includes('card') || method.icon === 'visa' || method.icon === 'mastercard') {
-      return '/payment-methods/card.png';
+    
+    if (nameLower.includes('card') || nameLower.includes('debit') || nameLower.includes('credit')) {
+      return (
+        <div className="w-10 h-10 rounded-full flex items-center justify-center bg-wise-interactive-neutral-grey flex-shrink-0">
+          <CreditCard className="h-5 w-5 text-wise-content-primary" />
+        </div>
+      );
     }
-    if (nameLower.includes('bank') || nameLower.includes('transfer')) {
-      return '/payment-methods/bank-transfer.svg';
-    }
-    // Default to bank transfer for other banks
-    return '/payment-methods/bank-transfer.svg';
+    
+    // Default to bank/building icon for bank transfers
+    return (
+      <div className="w-10 h-10 rounded-full flex items-center justify-center bg-wise-interactive-neutral-grey flex-shrink-0">
+        <Building2 className="h-5 w-5 text-wise-content-primary" />
+      </div>
+    );
   };
 
   return (
@@ -416,15 +441,7 @@ function PaymentMethodItem({ method, isSelected, onSelect, showGenericOnly = fal
             <span className="text-xs text-white font-bold">W</span>
           </div>
         ) : (
-          <div className="w-10 h-10 flex items-center justify-center flex-shrink-0">
-            <Image
-              src={getIconPath()}
-              alt={method.paymentMethodName}
-              width={64}
-              height={64}
-              className="object-contain w-10 h-10"
-            />
-          </div>
+          getPaymentIcon()
         )}
 
         {/* Method Info */}
@@ -467,20 +484,32 @@ function NewCustomerPaymentMethodItem({
   const fee = amount > 0 ? (amount * method.feePercent) / 100 : 0;
   const feeFormatted = fee > 0 ? `${method.feePercent}% (${fee.toFixed(2)})` : `${method.feePercent}%`;
 
-  // Get icon path based on payment method name
-  const getIconPath = () => {
+  // Get icon based on payment method name
+  const getPaymentIcon = () => {
     const nameLower = method.name.toLowerCase();
+    
     if (nameLower.includes('apple')) {
-      return '/payment-methods/apple-pay.png';
+      return (
+        <div className="w-10 h-10 rounded-full flex items-center justify-center bg-wise-interactive-neutral-grey flex-shrink-0">
+          <Smartphone className="h-5 w-5 text-wise-content-primary" />
+        </div>
+      );
     }
+    
     if (nameLower.includes('card') || nameLower.includes('debit') || nameLower.includes('credit')) {
-      return '/payment-methods/card.png';
+      return (
+        <div className="w-10 h-10 rounded-full flex items-center justify-center bg-wise-interactive-neutral-grey flex-shrink-0">
+          <CreditCard className="h-5 w-5 text-wise-content-primary" />
+        </div>
+      );
     }
-    if (nameLower.includes('bank') || nameLower.includes('transfer')) {
-      return '/payment-methods/bank-transfer.svg';
-    }
-    // Default to bank transfer
-    return '/payment-methods/bank-transfer.svg';
+    
+    // Default to bank/building icon for bank transfers
+    return (
+      <div className="w-10 h-10 rounded-full flex items-center justify-center bg-wise-interactive-neutral-grey flex-shrink-0">
+        <Building2 className="h-5 w-5 text-wise-content-primary" />
+      </div>
+    );
   };
 
   return (
@@ -494,15 +523,7 @@ function NewCustomerPaymentMethodItem({
     >
       <div className="flex items-center gap-3">
         {/* Icon/Logo */}
-        <div className="w-10 h-10 flex items-center justify-center flex-shrink-0">
-          <Image
-            src={getIconPath()}
-            alt={method.name}
-            width={64}
-            height={64}
-            className="object-contain w-10 h-10"
-          />
-        </div>
+        {getPaymentIcon()}
 
         {/* Method Info */}
         <div className="text-left">

@@ -6,12 +6,14 @@ import { AnimatePresence } from 'framer-motion';
 import { LaunchpadView } from './LaunchpadView';
 import { RecipientSelectionView } from './RecipientSelectionView';
 import { CalculatorReviewView } from './CalculatorReviewView';
-import { ScheduleView } from './ScheduleView';
+import { PaymentReviewView } from './PaymentReviewView';
 import { FlowVisualization } from './FlowVisualization';
+import { HomeMainView } from '../home/HomeMainView';
 import { RecipientProfile, getRecipientCurrency } from '@/app/utils/recipientData';
 import { getBestPaymentMethodForRecipient } from '@/app/utils/paymentMethodData';
+import { CountrySelectorView } from '@/app/components/CountrySelectorView';
 
-export type SendFlowStep = 'launchpad' | 'recipient' | 'calculator' | 'schedule';
+export type SendFlowStep = 'home' | 'launchpad' | 'recipient' | 'country-selector' | 'calculator' | 'review';
 
 function SendFlowContent() {
   const searchParams = useSearchParams();
@@ -19,6 +21,7 @@ function SendFlowContent() {
 
   const [currentStep, setCurrentStep] = useState<SendFlowStep>('launchpad');
   const [direction, setDirection] = useState<'forward' | 'backward'>('forward');
+  const [previousStep, setPreviousStep] = useState<SendFlowStep | null>(null);
   const [selectedRecipient, setSelectedRecipient] = useState<RecipientProfile | null>(null);
   const [fromAmount, setFromAmount] = useState('0');
   const [toAmount, setToAmount] = useState('0');
@@ -77,15 +80,15 @@ function SendFlowContent() {
 
   const handleCalculatorComplete = () => {
     setDirection('forward');
-    setCurrentStep('schedule');
+    setCurrentStep('review');
   };
-
   const handleBack = () => {
-    const stepOrder: SendFlowStep[] = ['launchpad', 'recipient', 'calculator', 'schedule'];
+    const stepOrder: SendFlowStep[] = newCustomerMode ? ['home', 'country-selector', 'calculator', 'review'] : ['launchpad', 'recipient', 'calculator', 'review'];
     const currentIndex = stepOrder.indexOf(currentStep);
     if (currentIndex > 0) {
       const newPreviousStep = stepOrder[currentIndex - 1];
       setDirection('backward');
+      setPreviousStep(currentStep);
       setCurrentStep(newPreviousStep);
 
       // Reset calculator state when going back to launchpad
@@ -96,6 +99,16 @@ function SendFlowContent() {
         setFromCurrency('GBP');
         setToCurrency('USD');
         setSelectedPaymentMethodId('wise-main-gbp');
+      }
+      
+      // Reset calculator state when going back to home (new customer)
+      if (newPreviousStep === 'home') {
+        setSelectedRecipient(null);
+        setFromAmount('0');
+        setToAmount('0');
+        setFromCurrency('GBP');
+        setToCurrency('USD');
+        setSelectedPaymentMethodId('barclays-debit-gbp');
       }
     }
   };
@@ -149,6 +162,20 @@ function SendFlowContent() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
+  // Set zero balance when entering home in new customer mode
+  useEffect(() => {
+    if (currentStep === 'home' && newCustomerMode) {
+      if (typeof window !== 'undefined') {
+        const zeroBalanceHomeData = {
+          totalBalance: 0,
+          mainAccountBalance: '0',
+          mainAccountCurrency: 'GBP'
+        };
+        window.sessionStorage.setItem('homeData', JSON.stringify(zeroBalanceHomeData));
+      }
+    }
+  }, [currentStep, newCustomerMode]);
+
   return (
     <>
       <div className="min-h-screen bg-gray-100 flex items-center justify-center p-4">
@@ -156,6 +183,28 @@ function SendFlowContent() {
           <div className="absolute inset-0 bg-black rounded-[3rem] shadow-2xl overflow-hidden">
             <div className="absolute inset-2 bg-white rounded-[2.5rem] overflow-hidden">
               <AnimatePresence mode="wait" initial={false} custom={direction}>
+                {currentStep === 'home' && (
+                  <div key="home" className="h-full">
+                    <HomeMainView
+                      onNavigateTo={(route) => {
+                        if (route === '/prototypes/calculator') {
+                          // For new customers, go to country selector first
+                          if (newCustomerMode) {
+                            setDirection('forward');
+                            setPreviousStep('home');
+                            setCurrentStep('country-selector');
+                          } else {
+                          setDirection('forward');
+                          setPreviousStep('home');
+                          setCurrentStep('calculator');
+                          }
+                        }
+                      }}
+                      disableInternalCountrySelector={newCustomerMode}
+                      animationDirection="left"
+                    />
+                  </div>
+                )}
                 {currentStep === 'launchpad' && (
                   <LaunchpadView key="launchpad" onStartSend={handleStartSend} />
                 )}
@@ -167,6 +216,7 @@ function SendFlowContent() {
                     onBack={handleBack}
                   />
                 )}
+
                 {currentStep === 'calculator' && (
                   <CalculatorReviewView
                     key="calculator"
@@ -193,13 +243,38 @@ function SendFlowContent() {
                     skipTooltips={skipTooltips}
                   />
                 )}
-                {currentStep === 'schedule' && (
-                  <ScheduleView
-                    key="schedule"
+                {currentStep === 'review' && (
+                  <PaymentReviewView
+                    key="review"
+                    recipient={selectedRecipient}
+                    fromAmount={fromAmount}
+                    toAmount={toAmount}
+                    fromCurrency={fromCurrency}
+                    toCurrency={toCurrency}
+                    paymentMethodName={selectedPaymentMethodId.includes('wise') ? 'Main account' : selectedPaymentMethodId.includes('barclays') ? 'Barclays debit' : 'Bank account'}
+                    totalFees="3.00"
+                    exchangeRate={`1 ${fromCurrency} = 1.3351 ${toCurrency}`}
                     direction={direction}
-                    onConfirm={() => setCurrentStep('launchpad')}
-                    onSendNow={() => setCurrentStep('launchpad')}
                     onBack={handleBack}
+                    onConfirm={() => setCurrentStep('launchpad')}
+                  />
+                )}
+              </AnimatePresence>
+
+              {/* Country Selector Overlay */}
+              <AnimatePresence mode="wait">
+                {currentStep === 'country-selector' && (
+                  <CountrySelectorView
+                    animationDirection={previousStep === 'calculator' ? 'left' : previousStep === 'home' ? 'up' : 'down'}
+                    onCountrySelect={(country) => {
+                      console.log('Selected country:', country);
+                      setPreviousStep('country-selector');
+                      setCurrentStep('calculator');
+                    }}
+                    onClose={() => {
+                      setPreviousStep(null);
+                      setCurrentStep('home');
+                    }}
                   />
                 )}
               </AnimatePresence>
@@ -222,6 +297,21 @@ function SendFlowContent() {
             if (stepId === 'launchpad') {
               setCurrentStep('launchpad');
               setSelectedRecipient(null);
+            } else if (stepId === 'new-customer-home') {
+              // Set zero balance for new customer home
+              if (typeof window !== 'undefined') {
+                const zeroBalanceHomeData = {
+                  totalBalance: 0,
+                  mainAccountBalance: '0',
+                  mainAccountCurrency: 'GBP'
+                };
+                window.sessionStorage.setItem('homeData', JSON.stringify(zeroBalanceHomeData));
+              }
+              setCurrentStep('home');
+              setSelectedRecipient(null);
+              setFromAmount('0');
+              setToAmount('0');
+              setSelectedPaymentMethodId('barclays-debit-gbp');
             } else if (stepId === 'recipient') {
               setCurrentStep('recipient');
             } else if (stepId === 'calculator-empty' || stepId === 'calculator-input' || stepId === 'calculator-review' || stepId === 'payment-method' || stepId === 'recipient-details' || stepId === 'new-customer-empty' || stepId === 'new-customer-input' || stepId === 'new-customer-review' || stepId === 'new-customer-payment') {
@@ -242,12 +332,13 @@ function SendFlowContent() {
                 setFromAmount('250');
                 setToAmount('339.70');
               }
-            } else if (stepId === 'schedule') {
-              setCurrentStep('schedule');
+            } else if (stepId === 'review') {
+              setCurrentStep('review');
             }
           }}
         />
       )}
+
     </>
   );
 }
