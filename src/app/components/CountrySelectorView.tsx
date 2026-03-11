@@ -25,10 +25,6 @@ const POPULAR_COUNTRIES: Country[] = [
 ];
 
 const ALL_COUNTRIES: Country[] = [
-  { code: 'FR', name: 'France', flag: '/flags/France.svg' },
-  { code: 'DE', name: 'Germany', flag: '/flags/Germany.svg' },
-  { code: 'US', name: 'United States', flag: '/flags/United States.svg' },
-  { code: 'GB', name: 'United Kingdom', flag: '/flags/United Kingdom.svg' },
   { code: 'AU', name: 'Australia', flag: '/flags/Australia.svg' },
   { code: 'AT', name: 'Austria', flag: '/flags/Austria.svg' },
   { code: 'BE', name: 'Belgium', flag: '/flags/Belgium.svg' },
@@ -37,6 +33,8 @@ const ALL_COUNTRIES: Country[] = [
   { code: 'CN', name: 'China', flag: '/flags/China.svg' },
   { code: 'DK', name: 'Denmark', flag: '/flags/Denmark.svg' },
   { code: 'FI', name: 'Finland', flag: '/flags/Finland.svg' },
+  { code: 'FR', name: 'France', flag: '/flags/France.svg' },
+  { code: 'DE', name: 'Germany', flag: '/flags/Germany.svg' },
   { code: 'HK', name: 'Hong Kong', flag: '/flags/Hong Kong.svg' },
   { code: 'HU', name: 'Hungary', flag: '/flags/Hungary.svg' },
   { code: 'IN', name: 'India', flag: '/flags/India.svg' },
@@ -62,6 +60,8 @@ const ALL_COUNTRIES: Country[] = [
   { code: 'TH', name: 'Thailand', flag: '/flags/Thailand.svg' },
   { code: 'TR', name: 'Turkey', flag: '/flags/Turkey.svg' },
   { code: 'AE', name: 'United Arab Emirates', flag: '/flags/United Arab Emirates.svg' },
+  { code: 'GB', name: 'United Kingdom', flag: '/flags/United Kingdom.svg' },
+  { code: 'US', name: 'United States', flag: '/flags/United States.svg' },
 ];
 
 export const CountrySelectorView: React.FC<CountrySelectorViewProps> = ({
