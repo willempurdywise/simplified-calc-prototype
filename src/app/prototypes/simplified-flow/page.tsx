@@ -339,7 +339,8 @@ function SendFlowContent() {
                       setCurrentStep('calculator');
                     }}
                     onClose={() => {
-                      setPreviousStep(null);
+                      setDirection('backward');
+                      setPreviousStep('country-selector');
                       setCurrentStep('home');
                     }}
                   />
