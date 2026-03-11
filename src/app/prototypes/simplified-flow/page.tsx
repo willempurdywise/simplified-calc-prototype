@@ -24,7 +24,8 @@ function SendFlowContent() {
   const searchParams = useSearchParams();
   const urlSkipTooltips = searchParams.get('skipTooltips') === 'true';
 
-  const [currentStep, setCurrentStep] = useState<SendFlowStep>('launchpad');
+  const urlStartAt = searchParams.get('start');
+  const [currentStep, setCurrentStep] = useState<SendFlowStep>(urlStartAt === 'home' ? 'home' : 'launchpad');
   const [direction, setDirection] = useState<'forward' | 'backward'>('forward');
   const [previousStep, setPreviousStep] = useState<SendFlowStep | null>(null);
   const [selectedRecipient, setSelectedRecipient] = useState<RecipientProfile | null>(null);
@@ -230,16 +231,11 @@ function SendFlowContent() {
                     <HomeMainView
                       onNavigateTo={(route) => {
                         if (route === '/prototypes/calculator') {
-                          // For new customers, go to country selector first
-                          if (newCustomerMode) {
-                            setDirection('forward');
-                            setPreviousStep('home');
-                            setCurrentStep('country-selector');
-                          } else {
+                          // Entering from home means new customer flow
+                          setNewCustomerMode(true);
                           setDirection('forward');
                           setPreviousStep('home');
-                          setCurrentStep('calculator');
-                          }
+                          setCurrentStep('country-selector');
                         }
                       }}
                       disableInternalCountrySelector={newCustomerMode}

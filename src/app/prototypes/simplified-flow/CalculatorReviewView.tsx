@@ -1095,7 +1095,10 @@ export function CalculatorReviewView({
               </label>
               <div className="flex items-center gap-2 flex-shrink-0 ml-auto">
                   <button
-                  onClick={() => newCustomerMode && !recipient ? onSelectRecipientCurrency?.() : setShowRecipientDetailsModal(true)}
+                  onClick={() => {
+                    console.log('To pill clicked', { newCustomerMode, recipient, hasCallback: !!onSelectRecipientCurrency });
+                    return newCustomerMode && !recipient ? onSelectRecipientCurrency?.() : setShowRecipientDetailsModal(true);
+                  }}
                   className={`flex items-center gap-1 pr-2 py-1 border border-wise-border-neutral rounded-full flex-shrink-0 hover:bg-wise-background-neutral transition-colors pl-1`}>
                   <div className="w-6 h-6 rounded-full overflow-hidden border border-gray-200">
                     <Image
