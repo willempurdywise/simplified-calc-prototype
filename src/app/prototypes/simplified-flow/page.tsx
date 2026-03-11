@@ -15,6 +15,7 @@ import { CountrySelectorView } from '@/app/components/CountrySelectorView';
 import { AddRecipientView } from './AddRecipientView';
 import { RecipientTypeView } from './RecipientTypeView';
 import { RecipientDetailsView } from './RecipientDetailsView';
+import { PageSheet } from '@/app/components/PageSheet';
 
 export type SendFlowStep = 'home' | 'launchpad' | 'recipient' | 'country-selector' | 'calculator' | 'review';
 export type AddRecipientStep = 'add-recipient' | 'recipient-type' | 'recipient-details' | null;
@@ -320,46 +321,38 @@ function SendFlowContent() {
                 )}
               </AnimatePresence>
 
-
-              {/* Add Recipient Modal Overlays */}
               {/* Overlay background - persists across all modal steps */}
-              <AnimatePresence>
-                {addRecipientStep && (
-                  <motion.div
-                    key="modal-overlay"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    className="absolute inset-0 bg-black bg-opacity-50 z-40"
-                    onClick={handleAddRecipientClose}
-                  />
-                )}
-              </AnimatePresence>
+              {addRecipientStep && (
+                <div
+                  className="absolute inset-0 bg-black bg-opacity-50 transition-opacity duration-300"
+                  style={{ zIndex: 40 }}
+                  onClick={handleAddRecipientClose}
+                />
+              )}
 
-              {/* Modal screens */}
-              <AnimatePresence>
-                {addRecipientStep === 'add-recipient' && (
-                  <AddRecipientView
-                    onClose={handleAddRecipientClose}
-                    onSelectBankDetails={handleAddRecipientSelectBankDetails}
-                    direction={addRecipientDirection}
-                  />
-                )}
-                {addRecipientStep === 'recipient-type' && (
-                  <RecipientTypeView
-                    onBack={handleRecipientTypeBack}
-                    onSelectSomeoneElse={handleRecipientTypeSelectSomeoneElse}
-                    direction={addRecipientDirection}
-                  />
-                )}
-                {addRecipientStep === 'recipient-details' && (
-                  <RecipientDetailsView
-                    onBack={handleRecipientDetailsBack}
-                    onSave={handleRecipientDetailsSave}
-                    direction={addRecipientDirection}
-                  />
-                )}
-              </AnimatePresence>
+
+              {/* Modal screens - Using PageSheet wrapper for proper stacking */}
+              <PageSheet isOpen={addRecipientStep === 'add-recipient'} onClose={handleAddRecipientClose} level={0}>
+                <AddRecipientView
+                  onClose={handleAddRecipientClose}
+                  onSelectBankDetails={handleAddRecipientSelectBankDetails}
+                  direction={addRecipientDirection}
+                />
+              </PageSheet>
+              <PageSheet isOpen={addRecipientStep === 'recipient-type'} onClose={handleRecipientTypeBack} level={1}>
+                <RecipientTypeView
+                  onBack={handleRecipientTypeBack}
+                  onSelectSomeoneElse={handleRecipientTypeSelectSomeoneElse}
+                  direction={addRecipientDirection}
+                />
+              </PageSheet>
+              <PageSheet isOpen={addRecipientStep === 'recipient-details'} onClose={handleRecipientDetailsBack} level={2}>
+                <RecipientDetailsView
+                  onBack={handleRecipientDetailsBack}
+                  onSave={handleRecipientDetailsSave}
+                  direction={addRecipientDirection}
+                />
+              </PageSheet>
             </div>
           </div>
         </div>

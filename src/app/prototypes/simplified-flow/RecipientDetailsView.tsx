@@ -82,7 +82,7 @@ export function RecipientDetailsView({
     <motion.div
       key="recipient-details"
       className="absolute left-0 right-0 bottom-0 bg-wise-background-screen flex flex-col z-50"
-      style={{ top: '44px', borderTopLeftRadius: '2.5rem', borderTopRightRadius: '2.5rem' }}
+      style={{ top: '44px', borderTopLeftRadius: '2.5rem', borderTopRightRadius: '2.5rem', zIndex: 52 }}
       variants={slideVariants}
       initial={getInitialVariant()}
       animate="visible"

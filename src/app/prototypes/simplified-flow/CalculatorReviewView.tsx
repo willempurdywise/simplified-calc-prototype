@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { ArrowLeft, Lock, ChevronRight, X } from 'lucide-react';
+import { ArrowLeft, Lock, ChevronRight, X, Info } from 'lucide-react';
 import Button from '@/app/components/Button';
 import { RecipientProfile } from '@/app/utils/recipientData';
 import Image from 'next/image';
@@ -893,7 +893,7 @@ export function CalculatorReviewView({
               <button
                 ref={paymentMethodRef}
                 onClick={() => setShowPaymentMethodSelector(true)}
-                className="flex items-center gap-1 px-2 py-1 rounded-full flex-shrink-0 hover:bg-wise-background-neutral transition-colors relative"
+                className="flex items-center gap-1 pl-1 pr-2 py-1 rounded-full flex-shrink-0 hover:bg-wise-background-neutral transition-colors relative"
                 style={{
                   border: isPaymentMethodLoading
                     ? '1px solid transparent'
@@ -919,11 +919,11 @@ export function CalculatorReviewView({
                     {isSameCurrency && selectedPaymentMethod?.type === 'wise' ? (
                       // Wise account: Show Wise icon, account name, currency
                       <>
-                        <div className="w-5 h-5">
+                        <div className="w-6 h-6">
                           <Image
                             src="/icons/wise-badge.svg"
                             alt="Wise"
-                            width={20}
+                            width={24}
                             height={20}
                           />
                         </div>
@@ -934,7 +934,7 @@ export function CalculatorReviewView({
                     ) : (
                       // External bank: Show bank icon/avatar, account name, currency
                       <>
-                        <div className="w-5 h-5 rounded-full overflow-hidden border border-gray-200">
+                        <div className="w-6 h-6 rounded-full overflow-hidden border border-gray-200">
                           {selectedPaymentMethod?.icon ? (
                             <Image
                               src={selectedPaymentMethod.icon}
@@ -960,11 +960,11 @@ export function CalculatorReviewView({
                 ) : (
                   // Empty state or loading: Show only currency flag without payment method
                   <>
-                    <div className="w-5 h-5 rounded-full overflow-hidden border border-gray-200">
+                    <div className="w-6 h-6 rounded-full overflow-hidden border border-gray-200">
                       <Image
                         src={getFlagPath(fromCurrency)}
                         alt={fromCurrency}
-                        width={20}
+                        width={24}
                         height={20}
                       />
                     </div>
@@ -1092,12 +1092,12 @@ export function CalculatorReviewView({
               <div className="flex items-center gap-2 flex-shrink-0 ml-auto">
                   <button
                   onClick={() => setShowRecipientDetailsModal(true)}
-                  className="flex items-center gap-1 px-2 py-1 border border-wise-border-neutral rounded-full flex-shrink-0 hover:bg-wise-background-neutral transition-colors">
-                  <div className="w-5 h-5 rounded-full overflow-hidden border border-gray-200">
+                  className="flex items-center gap-1 pl-1 pr-2 py-1 border border-wise-border-neutral rounded-full flex-shrink-0 hover:bg-wise-background-neutral transition-colors">
+                  <div className="w-6 h-6 rounded-full overflow-hidden border border-gray-200">
                     <Image
                       src={getFlagPath(toCurrency)}
                       alt={toCurrency}
-                      width={20}
+                      width={24}
                       height={20}
                     />
                   </div>
@@ -1108,7 +1108,7 @@ export function CalculatorReviewView({
                     </>
                   )}
                   <span className="text-sm font-semibold text-wise-content-secondary">{toCurrency}</span>
-                  <ChevronRight className="h-4 w-4 text-wise-content-primary" />
+                  <Info className="h-4 w-4 text-wise-content-primary" />
                 </button>
               </div>
             </div>
@@ -1218,11 +1218,11 @@ export function CalculatorReviewView({
                 <button
                   onClick={() => {}}
                   className="flex items-center gap-1 px-2 py-1 border border-wise-border-neutral rounded-full flex-shrink-0 hover:bg-wise-background-neutral transition-colors">
-                  <div className="w-5 h-5 rounded-full overflow-hidden border border-gray-200">
+                  <div className="w-6 h-6 rounded-full overflow-hidden border border-gray-200">
                     <Image
                       src={getFlagPath(toCurrency)}
                       alt={toCurrency}
-                      width={20}
+                      width={24}
                       height={20}
                     />
                   </div>
