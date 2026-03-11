@@ -131,7 +131,7 @@ export const CountrySelectorView: React.FC<CountrySelectorViewProps> = ({
         key={country.code}
         onClick={() => isTappable && onCountrySelect(country)}
         className={`w-full flex items-center gap-4 p-4 rounded-xl transition-colors ${
-          isTappable ? 'hover:bg-wise-background-neutral cursor-pointer' : 'cursor-default opacity-60'
+          isTappable ? 'hover:bg-wise-background-neutral cursor-pointer' : 'cursor-default'
         }`}
         whileHover={isTappable ? { scale: 1.02, transition: { duration: 0.2 } } : {}}
         whileTap={isTappable ? { scale: 0.98, transition: { duration: 0.1 } } : {}}
