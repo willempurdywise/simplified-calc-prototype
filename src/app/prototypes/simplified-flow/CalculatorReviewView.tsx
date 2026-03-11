@@ -1093,7 +1093,7 @@ export function CalculatorReviewView({
               <div className="flex items-center gap-2 flex-shrink-0 ml-auto">
                   <button
                   onClick={() => setShowRecipientDetailsModal(true)}
-                  className="flex items-center gap-1 pl-1 pr-2 py-1 border border-wise-border-neutral rounded-full flex-shrink-0 hover:bg-wise-background-neutral transition-colors">
+                  className={`flex items-center gap-1 pr-2 py-1 border border-wise-border-neutral rounded-full flex-shrink-0 hover:bg-wise-background-neutral transition-colors ${recipient ? 'pl-1' : 'pl-2'}`}>
                   <div className="w-6 h-6 rounded-full overflow-hidden border border-gray-200">
                     <Image
                       src={getFlagPath(toCurrency)}
