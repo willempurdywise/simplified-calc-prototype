@@ -165,7 +165,8 @@ export function CalculatorReviewView({
 
   // Track payment method loading state
   const [isPaymentMethodLoading, setIsPaymentMethodLoading] = useState(false);
-  const [showPaymentMethod, setShowPaymentMethod] = useState(true); // Always show by default when landing on calculator
+  // Show payment method only if one is selected (empty string means no payment method for new customers)
+  const [showPaymentMethod, setShowPaymentMethod] = useState(selectedPaymentMethodId !== '');
 
   // Track new customer payment method selection
   const [selectedNewCustomerPaymentMethodId, setSelectedNewCustomerPaymentMethodId] = useState<string>('');

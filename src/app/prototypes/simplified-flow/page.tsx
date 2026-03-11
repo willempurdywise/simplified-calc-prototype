@@ -310,6 +310,30 @@ function SendFlowContent() {
                     animationDirection={previousStep === 'calculator' ? 'left' : previousStep === 'home' ? 'up' : 'down'}
                     onCountrySelect={(country) => {
                       console.log('Selected country:', country);
+
+                      // Map country to currency
+                      const countryToCurrency: Record<string, string> = {
+                        'GB': 'GBP',
+                        'FR': 'EUR',
+                        'DE': 'EUR',
+                        'US': 'USD'
+                      };
+
+                      const recipientCurrency = countryToCurrency[country.code];
+
+                      if (recipientCurrency) {
+                        // For new customers, fromCurrency is always GBP
+                        setFromCurrency('GBP');
+                        setToCurrency(recipientCurrency);
+
+                        // Reset amounts
+                        setFromAmount('0');
+                        setToAmount('0');
+
+                        // No payment method for new customers
+                        setSelectedPaymentMethodId('');
+                      }
+
                       setPreviousStep('country-selector');
                       setCurrentStep('calculator');
                     }}

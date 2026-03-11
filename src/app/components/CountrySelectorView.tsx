@@ -122,16 +122,19 @@ export const CountrySelectorView: React.FC<CountrySelectorViewProps> = ({
     country.code.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  const renderCountryButton = (country: Country) => {
-    const isTappable = country.code === 'GB';
+  const renderCountryButton = (country: Country, isPopular: boolean = false) => {
+    // Only popular countries are tappable
+    const isTappable = isPopular;
 
     return (
       <motion.button
         key={country.code}
         onClick={() => isTappable && onCountrySelect(country)}
-        className="w-full flex items-center gap-4 p-4 hover:bg-wise-background-neutral rounded-xl transition-colors cursor-pointer"
-        whileHover={{ scale: 1.02, transition: { duration: 0.2 } }}
-        whileTap={{ scale: 0.98, transition: { duration: 0.1 } }}
+        className={`w-full flex items-center gap-4 p-4 rounded-xl transition-colors ${
+          isTappable ? 'hover:bg-wise-background-neutral cursor-pointer' : 'cursor-default opacity-60'
+        }`}
+        whileHover={isTappable ? { scale: 1.02, transition: { duration: 0.2 } } : {}}
+        whileTap={isTappable ? { scale: 0.98, transition: { duration: 0.1 } } : {}}
       >
         <div className="w-10 h-10 rounded-full overflow-hidden flex-shrink-0 flex items-center justify-center bg-wise-background-neutral">
           <Image
@@ -220,7 +223,7 @@ export const CountrySelectorView: React.FC<CountrySelectorViewProps> = ({
                 Popular
               </h3>
               <div className="space-y-1">
-                {POPULAR_COUNTRIES.map(renderCountryButton)}
+                {POPULAR_COUNTRIES.map(country => renderCountryButton(country, true))}
               </div>
             </div>
 
@@ -230,7 +233,7 @@ export const CountrySelectorView: React.FC<CountrySelectorViewProps> = ({
                 All countries
               </h3>
               <div className="space-y-1">
-                {ALL_COUNTRIES.map(renderCountryButton)}
+                {ALL_COUNTRIES.map(country => renderCountryButton(country, false))}
               </div>
             </div>
           </>
