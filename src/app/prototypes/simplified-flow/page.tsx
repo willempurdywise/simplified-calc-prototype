@@ -335,6 +335,7 @@ function SendFlowContent() {
                       }
 
                       setPreviousStep('country-selector');
+                      setDirection('forward');
                       setCurrentStep('calculator');
                     }}
                     onClose={() => {
