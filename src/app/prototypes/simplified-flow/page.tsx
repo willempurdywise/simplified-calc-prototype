@@ -43,6 +43,7 @@ function SendFlowContent() {
   const [showTooltipToggleNotification, setShowTooltipToggleNotification] = useState(false);
   const [tooltipToggleMessage, setTooltipToggleMessage] = useState('');
 
+  const [showCountrySelectorOverlay, setShowCountrySelectorOverlay] = useState(false);
   const handleStartSend = () => {
     setDirection('forward');
     setCurrentStep('recipient');
@@ -124,7 +125,7 @@ function SendFlowContent() {
     setCurrentStep('review');
   };
   const handleBack = () => {
-    const stepOrder: SendFlowStep[] = newCustomerMode ? ['home', 'country-selector', 'calculator', 'review'] : ['launchpad', 'recipient', 'calculator', 'review'];
+    const stepOrder: SendFlowStep[] = newCustomerMode ? ['home', 'calculator', 'review'] : ['launchpad', 'recipient', 'calculator', 'review'];
     const currentIndex = stepOrder.indexOf(currentStep);
     if (currentIndex > 0) {
       const newPreviousStep = stepOrder[currentIndex - 1];
@@ -278,12 +279,10 @@ function SendFlowContent() {
                     onReferenceTextChange={setReferenceText}
                     onReferenceText2Change={setReferenceText2}
                     onContinue={handleCalculatorComplete}
-                    onAddRecipient={handleAddRecipient}
                     onSelectRecipientCurrency={() => {
-                      setPreviousStep('calculator');
-                      setDirection('forward');
-                      setCurrentStep('country-selector');
+                      setShowCountrySelectorOverlay(true);
                     }}
+                    onAddRecipient={handleAddRecipient}
                     onBack={handleBack}
                     newCustomerMode={newCustomerMode}
                     initialShowKeyboard={true}
@@ -310,9 +309,9 @@ function SendFlowContent() {
 
               {/* Country Selector Overlay */}
               <AnimatePresence>
-                {currentStep === 'country-selector' && (
+                {(currentStep === 'country-selector' || showCountrySelectorOverlay) && (
                   <CountrySelectorView
-                    animationDirection={previousStep === 'calculator' || previousStep === 'home' ? 'up' : 'down'}
+                    animationDirection={showCountrySelectorOverlay || previousStep === 'calculator' || previousStep === 'home' ? 'up' : 'down'}
                     onCountrySelect={(country) => {
                       console.log('Selected country:', country);
 
@@ -327,10 +326,14 @@ function SendFlowContent() {
                       const recipientCurrency = countryToCurrency[country.code];
 
                       if (recipientCurrency) {
-                        if (previousStep === 'calculator') {
-                          // Coming from calculator - just update recipient currency
+                        if (showCountrySelectorOverlay) {
+                          // Coming from calculator overlay - just update recipient currency and close overlay
                           setToCurrency(recipientCurrency);
-                          setDirection('backward');
+                          setShowCountrySelectorOverlay(false);
+                        } else if (previousStep === 'calculator') {
+                          // Coming from calculator via currentStep - update currency and return
+                          setToCurrency(recipientCurrency);
+                          setDirection('forward');
                           setCurrentStep('calculator');
                         } else {
                           // Coming from home - set up new customer flow
@@ -346,9 +349,13 @@ function SendFlowContent() {
                       }
                     }}
                     onClose={() => {
-                      setDirection('backward');
-                      setPreviousStep('country-selector');
-                      setCurrentStep('home');
+                      if (showCountrySelectorOverlay) {
+                        setShowCountrySelectorOverlay(false);
+                      } else {
+                        setDirection('backward');
+                        setPreviousStep('country-selector');
+                        setCurrentStep('home');
+                      }
                     }}
                   />
                 )}
