@@ -22,6 +22,7 @@ interface CalculatorReviewViewProps {
   onFromAmountChange: (value: string) => void;
   onToAmountChange: (value: string) => void;
   onFromCurrencyChange: (currency: string) => void;
+  onToCurrencyChange?: (currency: string) => void;
   onPaymentMethodChange: (methodId: string) => void;
   onContinue: (quote: WiseQuote | null) => void;
   onBack: () => void;
@@ -33,6 +34,7 @@ interface CalculatorReviewViewProps {
   newCustomerMode?: boolean; // Show generic payment methods without bank details
   skipTooltips?: boolean; // Skip first-time tooltips for demo purposes
   onAddRecipient?: () => void; // Callback for adding a new recipient
+  onSelectRecipientCurrency?: () => void; // Callback for selecting recipient currency (new customer)
   // Reference props (optional, for external state management)
   referenceText?: string;
   referenceText2?: string;
@@ -62,6 +64,7 @@ export function CalculatorReviewView({
   skipTooltips = false,
   onAddRecipient,
   referenceText: externalReferenceText,
+  onSelectRecipientCurrency,
   referenceText2: externalReferenceText2,
   onReferenceTextChange,
   onReferenceText2Change,
@@ -1092,7 +1095,7 @@ export function CalculatorReviewView({
               </label>
               <div className="flex items-center gap-2 flex-shrink-0 ml-auto">
                   <button
-                  onClick={() => setShowRecipientDetailsModal(true)}
+                  onClick={() => newCustomerMode && !recipient ? onSelectRecipientCurrency?.() : setShowRecipientDetailsModal(true)}
                   className={`flex items-center gap-1 pr-2 py-1 border border-wise-border-neutral rounded-full flex-shrink-0 hover:bg-wise-background-neutral transition-colors pl-1`}>
                   <div className="w-6 h-6 rounded-full overflow-hidden border border-gray-200">
                     <Image

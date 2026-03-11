@@ -279,6 +279,11 @@ function SendFlowContent() {
                     onReferenceText2Change={setReferenceText2}
                     onContinue={handleCalculatorComplete}
                     onAddRecipient={handleAddRecipient}
+                    onSelectRecipientCurrency={() => {
+                      setPreviousStep('calculator');
+                      setDirection('forward');
+                      setCurrentStep('country-selector');
+                    }}
                     onBack={handleBack}
                     newCustomerMode={newCustomerMode}
                     initialShowKeyboard={true}
@@ -307,7 +312,7 @@ function SendFlowContent() {
               <AnimatePresence>
                 {currentStep === 'country-selector' && (
                   <CountrySelectorView
-                    animationDirection={previousStep === 'calculator' ? 'left' : previousStep === 'home' ? 'up' : 'down'}
+                    animationDirection={previousStep === 'calculator' || previousStep === 'home' ? 'up' : 'down'}
                     onCountrySelect={(country) => {
                       console.log('Selected country:', country);
 
@@ -322,21 +327,23 @@ function SendFlowContent() {
                       const recipientCurrency = countryToCurrency[country.code];
 
                       if (recipientCurrency) {
-                        // For new customers, fromCurrency is always GBP
-                        setFromCurrency('GBP');
-                        setToCurrency(recipientCurrency);
-
-                        // Reset amounts
-                        setFromAmount('0');
-                        setToAmount('0');
-
-                        // No payment method for new customers
-                        setSelectedPaymentMethodId('');
+                        if (previousStep === 'calculator') {
+                          // Coming from calculator - just update recipient currency
+                          setToCurrency(recipientCurrency);
+                          setDirection('backward');
+                          setCurrentStep('calculator');
+                        } else {
+                          // Coming from home - set up new customer flow
+                          setFromCurrency('GBP');
+                          setToCurrency(recipientCurrency);
+                          setFromAmount('0');
+                          setToAmount('0');
+                          setSelectedPaymentMethodId('');
+                          setPreviousStep('country-selector');
+                          setDirection('forward');
+                          setCurrentStep('calculator');
+                        }
                       }
-
-                      setPreviousStep('country-selector');
-                      setDirection('forward');
-                      setCurrentStep('calculator');
                     }}
                     onClose={() => {
                       setDirection('backward');
