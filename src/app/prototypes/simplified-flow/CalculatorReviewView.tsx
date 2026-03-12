@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { ArrowLeft, Lock, ChevronRight, X, Info, Landmark, Building2, CreditCard } from 'lucide-react';
+import { ArrowLeft, Lock, ChevronRight, X, Landmark, Building2, CreditCard } from 'lucide-react';
 import Button from '@/app/components/Button';
 import { RecipientProfile } from '@/app/utils/recipientData';
 import Image from 'next/image';
@@ -177,11 +177,20 @@ export function CalculatorReviewView({
 
   // Track payment method loading state
   const [isPaymentMethodLoading, setIsPaymentMethodLoading] = useState(false);
-  // Show payment method only if one is selected (empty string means no payment method for new customers)
-  const [showPaymentMethod, setShowPaymentMethod] = useState(selectedPaymentMethodId !== '');
+  // Show payment method - for existing customers at amount=0, show default Wise Main
+  const [showPaymentMethod, setShowPaymentMethod] = useState(!newCustomerMode);
 
   // Track new customer payment method selection
   const [selectedNewCustomerPaymentMethodId, setSelectedNewCustomerPaymentMethodId] = useState<string>('');
+
+  // Track if user can select currency (when amount is 0 for existing customers)
+  const [canSelectCurrency, setCanSelectCurrency] = useState(false);
+
+  // Track skeleton loading state for payment method name
+  const [showPaymentMethodSkeleton, setShowPaymentMethodSkeleton] = useState(false);
+
+  // Track if amount is zero to show different payment selector
+  const isAmountZero = parseFloat(fromAmount) === 0;
 
   // Get current payment method details
   const selectedPaymentMethod = getPaymentMethodById(selectedPaymentMethodId);
@@ -233,16 +242,48 @@ export function CalculatorReviewView({
   // Helper function to get payment type icon for new customer mode
   const getNewCustomerPaymentIcon = (methodName: string) => {
     const nameLower = methodName.toLowerCase();
-    
+
     if (nameLower.includes('card') || nameLower.includes('debit') || nameLower.includes('credit')) {
       return <CreditCard className="h-3 w-3 text-wise-content-primary" />;
     }
-    
+
     // Default to bank/building icon for bank transfers
     return <Building2 className="h-3 w-3 text-wise-content-primary" />;
   };
 
-  // Show tooltip for existing customers on mount
+  // Helper function to get payment method icon for existing customer mode (matches PaymentMethodSelector logic)
+  const getPaymentMethodIcon = (methodName: string) => {
+    const nameLower = methodName.toLowerCase();
+
+    if (nameLower.includes('apple')) {
+      return (
+        <Image
+          src="/apple-pay.svg"
+          alt="Apple Pay"
+          width={16}
+          height={16}
+          className="object-contain"
+        />
+      );
+    }
+
+    if (nameLower.includes('card') || nameLower.includes('debit') || nameLower.includes('credit')) {
+      return <CreditCard className="h-3 w-3 text-wise-content-primary" />;
+    }
+
+    // Default to bank/building icon for bank transfers
+    return <Building2 className="h-3 w-3 text-wise-content-primary" />;
+  };
+
+  // Show tooltip for existing customers on mount (when payment method is pre-populated)
+  useEffect(() => {
+    if (!newCustomerMode && showPaymentMethod && !hasSeenExistingCustomerTooltip && !skipTooltips) {
+      const timer = setTimeout(() => {
+        setShowExistingCustomerTooltip(true);
+      }, 1000); // Show after 1 second delay when component mounts with payment method visible
+      return () => clearTimeout(timer);
+    }
+  }, [newCustomerMode, showPaymentMethod, hasSeenExistingCustomerTooltip, skipTooltips]);
 
   // Reopen payment selector after currency selection from "Other"
   useEffect(() => {
@@ -257,14 +298,7 @@ export function CalculatorReviewView({
 
 
 
-  useEffect(() => {
-    if (!newCustomerMode && !hasSeenExistingCustomerTooltip && !skipTooltips) {
-      const timer = setTimeout(() => {
-        setShowExistingCustomerTooltip(true);
-      }, 500); // Show tooltip 500ms after component mounts
-      return () => clearTimeout(timer);
-    }
-  }, [newCustomerMode, hasSeenExistingCustomerTooltip, skipTooltips]);
+  // Tooltip logic removed from mount - it now only appears after first auto-selection of payment method
 
   // Detect same-currency transfers
   useEffect(() => {
@@ -299,18 +333,8 @@ export function CalculatorReviewView({
       }
     }
 
-    // For same-currency Wise transfers, show the payment method immediately
-    const currentMethod = getPaymentMethodById(selectedPaymentMethodId);
-    console.log('Same currency check:', {
-      sameCurrency,
-      currentMethodType: currentMethod?.type,
-      selectedPaymentMethodId,
-      shouldShow: sameCurrency && currentMethod?.type === 'wise'
-    });
-    if (sameCurrency && currentMethod?.type === 'wise') {
-      console.log('Setting showPaymentMethod to true for same-currency Wise transfer');
-      setShowPaymentMethod(true);
-    }
+    // For same-currency Wise transfers, the payment method will be shown via the normal flow
+    // (removed immediate showPaymentMethod(true) to allow skeleton animation)
   }, [fromCurrency, toCurrency, selectedPaymentMethodId, focusedInput, toAmount, isSameCurrency]);
 
   // Update fromCurrency when payment method changes to a different currency
@@ -330,6 +354,50 @@ export function CalculatorReviewView({
       }
     }
   }, [selectedPaymentMethodId, onFromCurrencyChange, fromCurrency, hasManualSelection]);
+
+  // Unified function to change payment method with skeleton animation
+  const changePaymentMethodWithAnimation = (
+    newMethodId: string,
+    options: {
+      isManualSelection?: boolean;
+      showNotification?: boolean;
+      notificationVariant?: 'positive' | 'neutral';
+      notificationMessage?: string;
+    } = {}
+  ) => {
+    const { isManualSelection = false, showNotification = false, notificationVariant = 'positive', notificationMessage = 'Payment method updated' } = options;
+
+    console.log('changePaymentMethodWithAnimation:', { newMethodId, isManualSelection, showNotification });
+
+    // Show skeleton loading state
+    setIsPaymentMethodLoading(true);
+    setShowPaymentMethod(false);
+    setShowPaymentMethodSkeleton(true);
+
+    // After 2 seconds, update the payment method
+    setTimeout(() => {
+      onPaymentMethodChange(newMethodId);
+
+      if (isManualSelection) {
+        setHasManualSelection(true);
+      }
+
+      if (showNotification) {
+        setPaymentSwitchVariant(notificationVariant);
+        setPaymentSwitchMessage(notificationMessage);
+        setShowPaymentSwitchNotification(true);
+
+        setTimeout(() => {
+          setShowPaymentSwitchNotification(false);
+        }, 4000);
+      }
+
+      // Hide skeleton and show payment method
+      setIsPaymentMethodLoading(false);
+      setShowPaymentMethod(true);
+      setShowPaymentMethodSkeleton(false);
+    }, 2000);
+  };
 
   // Auto-select payment method based on currency and amount
   useEffect(() => {
@@ -353,9 +421,7 @@ export function CalculatorReviewView({
 
     let loadTimer: NodeJS.Timeout | undefined;
 
-    // Handle payment method visibility and loading
-    // Always show payment method by default - it helps users know what account we're defaulting to
-    // UNLESS we're in new customer mode, where we only show it after amount is entered
+    // Handle payment method visibility based on mode and amount
     if (amount === 0) {
       // No amount entered yet
       if (newCustomerMode) {
@@ -363,20 +429,32 @@ export function CalculatorReviewView({
         console.log('Amount is 0 in new customer mode - hiding payment method');
         setShowPaymentMethod(false);
         setIsPaymentMethodLoading(false);
+        setShowPaymentMethodSkeleton(false);
+        setCanSelectCurrency(false);
       } else {
-        // Standard mode: show the default payment method without any loading states
-        console.log('Amount is 0 - showing default payment method');
-        setShowPaymentMethod(true);
-        setIsPaymentMethodLoading(false);
+        // Existing customer mode: show default payment method if not currently animating
+        if (!showPaymentMethodSkeleton) {
+          console.log('Amount is 0 in existing customer mode - showing default payment method');
+          setShowPaymentMethod(true);
+          setIsPaymentMethodLoading(false);
+          setCanSelectCurrency(false);
+        }
       }
-    } else if (!showPaymentMethod) {
-      // Amount entered, show loading state then load payment method
+      return; // Exit early when amount is 0
+    }
+
+    // Amount > 0: Handle payment method selection with animation
+    setCanSelectCurrency(false);
+
+    if (!showPaymentMethod) {
+      // Initial load: show payment method after delay with skeleton
+      console.log('Initial payment method load with skeleton');
       setIsPaymentMethodLoading(true);
+      setShowPaymentMethodSkeleton(true);
 
       loadTimer = setTimeout(() => {
-        // In new customer mode, use simplified payment rules
         if (newCustomerMode) {
-          // Only auto-select if user hasn't manually chosen a method
+          // New customer mode: use simplified payment rules
           if (!hasManualSelection) {
             const newCustomerMethod = getDefaultNewCustomerPaymentMethod(fromCurrency, amount);
             if (newCustomerMethod) {
@@ -386,103 +464,82 @@ export function CalculatorReviewView({
           }
           setIsPaymentMethodLoading(false);
           setShowPaymentMethod(true);
-          return;
-        }
+          setShowPaymentMethodSkeleton(false);
+        } else {
+          // Existing customer mode: determine if we should auto-select
+          const shouldAutoSelect = !hasManualSelection || currencyChanged;
+          const currentMethod = getPaymentMethodById(selectedPaymentMethodId);
+          const isWiseBalance = currentMethod?.type === 'wise';
+          const wiseBalance = WISE_BALANCES[fromCurrency] || 0;
+          const hasInsufficientBalance = isWiseBalance && amount > wiseBalance;
 
-        // Standard mode logic
-        // Check if we should auto-select
-        const shouldAutoSelect = !hasManualSelection || currencyChanged;
-
-        // Or if the current selection is a Wise balance that's insufficient
-        const currentMethod = getPaymentMethodById(selectedPaymentMethodId);
-        const isWiseBalance = currentMethod?.type === 'wise';
-        const wiseBalance = WISE_BALANCES[fromCurrency] || 0;
-        const hasInsufficientBalance = isWiseBalance && amount > wiseBalance;
-
-        if (shouldAutoSelect || hasInsufficientBalance) {
-          const defaultMethodId = getDefaultPaymentMethod(fromCurrency, amount);
-
-          if (defaultMethodId && defaultMethodId !== selectedPaymentMethodId) {
-            console.log('Switching payment method due to insufficient balance or auto-select');
-            // Verify the method exists in our system
-            const existingMethod = getPaymentMethodById(defaultMethodId);
-            if (existingMethod) {
-              // Store previous method for notification
+          if (shouldAutoSelect || hasInsufficientBalance) {
+            const defaultMethodId = getDefaultPaymentMethod(fromCurrency, amount);
+            if (defaultMethodId && defaultMethodId !== selectedPaymentMethodId) {
+              // Method is changing - determine notification
               const previousMethod = getPaymentMethodById(selectedPaymentMethodId);
+              const newMethod = getPaymentMethodById(defaultMethodId);
+              const switchingToBalance = newMethod?.type === 'wise';
+              const switchingFromBalance = previousMethod?.type === 'wise';
 
-              // Show shimmer effect during switch
-              setIsPaymentMethodLoading(true);
-              setShowPaymentMethod(false);
+              let notificationMessage = 'Payment method updated';
+              let notificationVariant: 'positive' | 'neutral' = 'positive';
 
-              // Delay the switch to show the animation
-              setTimeout(() => {
-                onPaymentMethodChange(defaultMethodId);
-                // Reset manual selection flag since we're auto-switching
-                if (hasInsufficientBalance) {
-                  setHasManualSelection(false);
-                }
+              if (switchingToBalance) {
+                notificationMessage = 'Balance applied';
+                notificationVariant = 'positive';
+              } else if (switchingFromBalance || hasInsufficientBalance) {
+                notificationMessage = 'Payment method updated';
+                notificationVariant = 'neutral';
+              }
 
-                // Determine switch reason and message
-                const newMethod = getPaymentMethodById(defaultMethodId);
-                const switchingToBalance = newMethod?.type === 'wise';
-                const switchingFromBalance = previousMethod?.type === 'wise';
+              // Use unified change function (which will add another 2 second delay with skeleton)
+              changePaymentMethodWithAnimation(defaultMethodId, {
+                isManualSelection: false,
+                showNotification: true,
+                notificationVariant,
+                notificationMessage
+              });
 
-                if (switchingToBalance) {
-                  setPaymentSwitchVariant('positive');
-                  setPaymentSwitchMessage('Balance applied');
-                } else if (switchingFromBalance || hasInsufficientBalance) {
-                  setPaymentSwitchVariant('neutral');
-                  setPaymentSwitchMessage('Payment method updated');
-                } else {
-                  setPaymentSwitchVariant('positive');
-                  setPaymentSwitchMessage('Payment method updated');
-                }
-
-                setShowPaymentSwitchNotification(true);
-
-                // Auto-dismiss notification after 4 seconds
-                setTimeout(() => {
-                  setShowPaymentSwitchNotification(false);
-                }, 4000);
-
-                setIsPaymentMethodLoading(false);
-                setShowPaymentMethod(true);
-              }, 500);
-              return; // Exit early since we're handling the animation
+              if (hasInsufficientBalance) {
+                setHasManualSelection(false);
+              }
+              return; // Exit early, the unified function handles the rest
             }
           }
+
+          // No method change needed, just show current method
+          setIsPaymentMethodLoading(false);
+          setShowPaymentMethod(true);
+          setShowPaymentMethodSkeleton(false);
         }
-
-        setIsPaymentMethodLoading(false);
-        setShowPaymentMethod(true);
-      }, 750); // 0.75 second delay
+      }, 2000)
     } else {
-      // Payment method already showing, just update the selection
+      // Payment method already showing - check if we need to switch
 
-      // In new customer mode, use simplified payment rules
       if (newCustomerMode) {
-        // Only auto-select if user hasn't manually chosen a method
+        // New customer mode: check if we should switch methods
         if (!hasManualSelection) {
           const newCustomerMethod = getDefaultNewCustomerPaymentMethod(fromCurrency, amount);
           if (newCustomerMethod && newCustomerMethod.id !== selectedNewCustomerPaymentMethodId) {
             console.log('New customer mode: switching to', newCustomerMethod.name);
             setIsPaymentMethodLoading(true);
             setShowPaymentMethod(false);
+            setShowPaymentMethodSkeleton(true);
 
             setTimeout(() => {
               setSelectedNewCustomerPaymentMethodId(newCustomerMethod.id);
               setIsPaymentMethodLoading(false);
               setShowPaymentMethod(true);
-            }, 500);
+              setShowPaymentMethodSkeleton(false);
+            }, 2000);
           }
         }
         return;
       }
 
-      // Standard mode logic
+      // Existing customer mode: check if we should auto-select a different method
       const shouldAutoSelect = !hasManualSelection || currencyChanged;
-
-      // Or if the current selection is a Wise balance that's insufficient
       const currentMethod = getPaymentMethodById(selectedPaymentMethodId);
       const isWiseBalance = currentMethod?.type === 'wise';
       const wiseBalance = WISE_BALANCES[fromCurrency] || 0;
@@ -492,50 +549,32 @@ export function CalculatorReviewView({
         const defaultMethodId = getDefaultPaymentMethod(fromCurrency, amount);
 
         if (defaultMethodId && defaultMethodId !== selectedPaymentMethodId) {
-          console.log('Switching payment method due to insufficient balance or auto-select');
-          const existingMethod = getPaymentMethodById(defaultMethodId);
-          if (existingMethod) {
-            // Store previous method for notification
-            const previousMethod = getPaymentMethodById(selectedPaymentMethodId);
+          console.log('Auto-switching payment method');
+          const previousMethod = getPaymentMethodById(selectedPaymentMethodId);
+          const newMethod = getPaymentMethodById(defaultMethodId);
+          const switchingToBalance = newMethod?.type === 'wise';
+          const switchingFromBalance = previousMethod?.type === 'wise';
 
-            // Show shimmer effect during switch
-            setIsPaymentMethodLoading(true);
-            setShowPaymentMethod(false);
+          let notificationMessage = 'Payment method updated';
+          let notificationVariant: 'positive' | 'neutral' = 'positive';
 
-            // Delay the switch to show the animation
-            setTimeout(() => {
-              onPaymentMethodChange(defaultMethodId);
-              // Reset manual selection flag since we're auto-switching
-              if (hasInsufficientBalance) {
-                setHasManualSelection(false);
-              }
+          if (switchingToBalance) {
+            notificationMessage = 'Balance applied';
+            notificationVariant = 'positive';
+          } else if (switchingFromBalance || hasInsufficientBalance) {
+            notificationMessage = 'Payment method updated';
+            notificationVariant = 'neutral';
+          }
 
-              // Determine switch reason and message
-              const newMethod = getPaymentMethodById(defaultMethodId);
-              const switchingToBalance = newMethod?.type === 'wise';
-              const switchingFromBalance = previousMethod?.type === 'wise';
+          changePaymentMethodWithAnimation(defaultMethodId, {
+            isManualSelection: false,
+            showNotification: true,
+            notificationVariant,
+            notificationMessage
+          });
 
-              if (switchingToBalance) {
-                setPaymentSwitchVariant('positive');
-                setPaymentSwitchMessage('Balance applied');
-              } else if (switchingFromBalance || hasInsufficientBalance) {
-                setPaymentSwitchVariant('neutral');
-                setPaymentSwitchMessage('Payment method updated');
-              } else {
-                setPaymentSwitchVariant('positive');
-                setPaymentSwitchMessage('Payment method updated');
-              }
-
-              setShowPaymentSwitchNotification(true);
-
-              // Auto-dismiss notification after 4 seconds
-              setTimeout(() => {
-                setShowPaymentSwitchNotification(false);
-              }, 4000);
-
-              setIsPaymentMethodLoading(false);
-              setShowPaymentMethod(true);
-            }, 500);
+          if (hasInsufficientBalance) {
+            setHasManualSelection(false);
           }
         }
       }
@@ -547,7 +586,7 @@ export function CalculatorReviewView({
         clearTimeout(loadTimer);
       }
     };
-  }, [fromAmount, fromCurrency, hasManualSelection, onPaymentMethodChange, showPaymentMethod, newCustomerMode, selectedNewCustomerPaymentMethodId, selectedPaymentMethodId]);
+  }, [fromAmount, fromCurrency, hasManualSelection, onPaymentMethodChange, showPaymentMethod, showPaymentMethodSkeleton, newCustomerMode, selectedNewCustomerPaymentMethodId, selectedPaymentMethodId]);
 
   // Track previous payment method for notification messages
   useEffect(() => {
@@ -953,9 +992,11 @@ export function CalculatorReviewView({
               <button
                 ref={paymentMethodRef}
                 onClick={() => {
-                  if (newCustomerMode && parseFloat(fromAmount) === 0) {
+                  if (parseFloat(fromAmount) === 0 && newCustomerMode) {
+                    // New customer mode with amount 0: open currency selector
                     onSelectRecipientCurrency?.('from');
                   } else {
+                    // All other cases: open payment method selector
                     const currentMethod = getPaymentMethodById(selectedPaymentMethodId);
                     if (currentMethod?.type === 'external') {
                       setCameFromOtherTab(true);
@@ -1023,17 +1064,34 @@ export function CalculatorReviewView({
                             {newCustomerMode && selectedNewCustomerMethod && parseFloat(fromAmount) > 0 ? (
                               // New customer: Show payment type icon
                               getNewCustomerPaymentIcon(selectedNewCustomerMethod.name)
-                            ) : selectedPaymentMethod?.icon ? (
-                              // Existing customer with bank icon
+                            ) : selectedPaymentMethod?.type === 'wise' ? (
+                              // Wise account icon
+                              <Image
+                                src="/icons/wise-badge.svg"
+                                alt="Wise"
+                                width={24}
+                                height={24}
+                              />
+                            ) : selectedPaymentMethod?.icon &&
+                               selectedPaymentMethod.icon !== 'visa' &&
+                               selectedPaymentMethod.icon !== 'mastercard' &&
+                               selectedPaymentMethod.icon !== 'apple' ? (
+                              // External bank with actual bank icon
                               <Image
                                 src={`/banks/${fromCurrency === 'USD' ? 'us' : fromCurrency === 'EUR' ? 'ger' : 'uk'}/${selectedPaymentMethod.icon}.webp`}
                                 alt={paymentMethodName}
                                 width={24}
                                 height={24}
                                 className="object-contain"
+                                onError={(e) => {
+                                  // Fallback if image fails to load
+                                  const target = e.target as HTMLImageElement;
+                                  target.style.display = 'none';
+                                }}
                               />
                             ) : (
-                              <div className="w-full h-full bg-wise-interactive-neutral-grey" />
+                              // Generic payment method icons (card, Apple Pay, etc.)
+                              getPaymentMethodIcon(selectedPaymentMethod?.paymentMethodName || '')
                             )}
                           </div>
                           {/* Currency avatar (behind, offset by 4px) */}
@@ -1053,6 +1111,25 @@ export function CalculatorReviewView({
                       </>
                     )}
                   </motion.div>
+                ) : showPaymentMethodSkeleton ? (
+                  // Skeleton loading state
+                  <>
+                    <div className="flex items-center relative" style={{ marginRight: '2px' }}>
+                      {/* Skeleton account avatar with white background */}
+                      <div className="w-6 h-6 rounded-full relative z-10 bg-white animate-pulse" style={{ boxShadow: '0 0 0 2px white' }}>
+                        <div className="w-full h-full rounded-full bg-wise-background-neutral animate-pulse"></div>
+                      </div>
+                      {/* Skeleton currency avatar (behind, offset by 4px) */}
+                      <div className="w-6 h-6 rounded-full relative bg-white animate-pulse" style={{ marginLeft: '-4px', boxShadow: '0 0 0 2px white' }}>
+                        <div className="w-full h-full rounded-full bg-wise-background-neutral animate-pulse"></div>
+                      </div>
+                    </div>
+                    {/* Skeleton account name bar */}
+                    <div className="h-3 bg-wise-background-neutral animate-pulse rounded" style={{ width: '96px' }}></div>
+                    <span className="text-wise-content-tertiary text-[3px] leading-none mx-0">•</span>
+                    {/* Skeleton currency label */}
+                    <div className="h-3 bg-wise-background-neutral animate-pulse rounded" style={{ width: '28px' }}></div>
+                  </>
                 ) : (
                   // Empty state or loading: Show only currency flag without payment method
                   <>
@@ -1095,60 +1172,13 @@ export function CalculatorReviewView({
                     )}
                   </>
                 )}
-                <ChevronRight className="h-4 w-4 text-wise-content-secondary" />
+                <ChevronRight className="h-4 w-4 text-wise-content-tertiary" />
               </button>
             </div>
           </div>
 
-          {/* Numeric Input - Hidden in same-currency mode */}
-          <AnimatePresence>
-            {!isSameCurrency && (
-              <motion.div
-                initial={{ opacity: 1, height: 'auto' }}
-                exit={{ opacity: 0, height: 0 }}
-                transition={{ duration: 0.3, ease: [0.4, 0, 0.2, 1] }}
-                className="flex items-center gap-4 mt-1 overflow-hidden"
-              >
-                <label className="text-sm text-wise-content-tertiary whitespace-nowrap invisible">From</label>
-                <div className="flex items-center gap-2 flex-1 justify-end">
-                  <button
-                    onClick={() => {
-                      if (!showKeyboard) {
-                        setShowKeyboard(true);
-                      }
-                      setFocusedInput('from');
-                    }}
-                    className="text-right font-bold text-wise-green-forest font-wise leading-tight transition-all duration-200 flex items-center justify-end gap-1"
-                    style={{
-                      fontSize: showKeyboard && focusedInput === 'from' ? getActiveFontSize(fromAmount) : getInactiveFontSize(fromAmount),
-                    }}
-                  >
-                    <motion.span
-                      key={fromAmount}
-                      initial={{ opacity: 0.92 }}
-                      animate={{ opacity: 1 }}
-                      transition={{ duration: 0.25, ease: [0.4, 0, 0.2, 1] }}
-                    >
-                      {formatNumberWithCommas(fromAmount || '0', !showKeyboard)}
-                    </motion.span>
-                    {showKeyboard && focusedInput === 'from' && (
-                      <span
-                        className="inline-block bg-wise-green-forest"
-                        style={{
-                          width: '1px',
-                          height: getCursorHeight(fromAmount, focusedInput === 'from'),
-                          animation: 'blink 1s infinite'
-                        }}
-                      />
-                    )}
-                  </button>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-
-          {/* Available balance / Payment switch notification */}
-          <div className="relative -mt-1" style={{ minHeight: (showPaymentSwitchNotification && !isSameCurrency) || (showKeyboard && selectedPaymentMethod?.type === 'wise' && !isSameCurrency && WISE_BALANCES[fromCurrency] !== undefined) ? '28px' : '0px' }}>
+          {/* Available balance / Payment switch notification - Moved here between From row and input */}
+          <div className="relative mt-2" style={{ minHeight: (showPaymentSwitchNotification && !isSameCurrency) || (showKeyboard && selectedPaymentMethod?.type === 'wise' && !isSameCurrency && WISE_BALANCES[fromCurrency] !== undefined) ? '28px' : '0px' }}>
             <AnimatePresence>
               {/* Show available balance when using Wise balance (and no active notification) - only for cross-currency */}
               {showKeyboard &&
@@ -1201,6 +1231,53 @@ export function CalculatorReviewView({
               )}
             </AnimatePresence>
           </div>
+
+          {/* Numeric Input - Hidden in same-currency mode */}
+          <AnimatePresence>
+            {!isSameCurrency && (
+              <motion.div
+                initial={{ opacity: 1, height: 'auto' }}
+                exit={{ opacity: 0, height: 0 }}
+                transition={{ duration: 0.3, ease: [0.4, 0, 0.2, 1] }}
+                className="flex items-center gap-4 mt-1 overflow-hidden"
+              >
+                <label className="text-sm text-wise-content-tertiary whitespace-nowrap invisible">From</label>
+                <div className="flex items-center gap-2 flex-1 justify-end">
+                  <button
+                    onClick={() => {
+                      if (!showKeyboard) {
+                        setShowKeyboard(true);
+                      }
+                      setFocusedInput('from');
+                    }}
+                    className="text-right font-bold text-wise-green-forest font-wise leading-tight transition-all duration-200 flex items-center justify-end gap-1"
+                    style={{
+                      fontSize: showKeyboard && focusedInput === 'from' ? getActiveFontSize(fromAmount) : getInactiveFontSize(fromAmount),
+                    }}
+                  >
+                    <motion.span
+                      key={fromAmount}
+                      initial={{ opacity: 0.92 }}
+                      animate={{ opacity: 1 }}
+                      transition={{ duration: 0.25, ease: [0.4, 0, 0.2, 1] }}
+                    >
+                      {formatNumberWithCommas(fromAmount || '0', !showKeyboard)}
+                    </motion.span>
+                    {showKeyboard && focusedInput === 'from' && (
+                      <span
+                        className="inline-block bg-wise-green-forest"
+                        style={{
+                          width: '1px',
+                          height: getCursorHeight(fromAmount, focusedInput === 'from'),
+                          animation: 'blink 1s infinite'
+                        }}
+                      />
+                    )}
+                  </button>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
 
         {/* Divider - Always visible between From and To/To */}
@@ -1278,7 +1355,18 @@ export function CalculatorReviewView({
                     </>
                   )}
                   <span className="text-sm font-semibold text-wise-content-secondary">{toCurrency}</span>
-                  {newCustomerMode && !recipient ? <ChevronRight className="h-4 w-4 text-wise-content-secondary" /> : <Info className="h-4 w-4 text-wise-content-secondary" />}
+                  {newCustomerMode && !recipient ? (
+                    <ChevronRight className="h-4 w-4 text-wise-content-tertiary" />
+                  ) : (
+                    <Image
+                      src="/icons/info-circle.svg"
+                      alt="Info"
+                      width={16}
+                      height={16}
+                      className="text-wise-content-tertiary"
+                      style={{ filter: 'opacity(0.6)' }}
+                    />
+                  )}
                 </button>
               </div>
             </div>
@@ -2030,19 +2118,30 @@ export function CalculatorReviewView({
           defaultTab={cameFromOtherTab ? "external" : undefined}
           mode={newCustomerMode ? 'new-customer' : 'standard'}
           amount={parseFloat(fromAmount) || 0}
+          hideFees={isAmountZero}
           onSelect={(methodId) => {
             console.log('Manual selection:', methodId);
-            if (newCustomerMode) {
-              setSelectedNewCustomerPaymentMethodId(methodId);
-              setHasManualSelection(true);
-            } else {
-              onPaymentMethodChange(methodId);
-              setHasManualSelection(true); // Mark as manually selected
-              setShowPaymentMethod(true); // Show payment method immediately
-              console.log('Set hasManualSelection=true, showPaymentMethod=true');
-            }
             setShowPaymentMethodSelector(false);
             setCameFromOtherTab(false);
+
+            if (newCustomerMode) {
+              // New customer mode: show skeleton then update
+              setShowPaymentMethod(false);
+              setShowPaymentMethodSkeleton(true);
+
+              setTimeout(() => {
+                setSelectedNewCustomerPaymentMethodId(methodId);
+                setHasManualSelection(true);
+                setShowPaymentMethod(true);
+                setShowPaymentMethodSkeleton(false);
+              }, 2000);
+            } else {
+              // Existing customer mode: use unified function
+              changePaymentMethodWithAnimation(methodId, {
+                isManualSelection: true,
+                showNotification: false
+              });
+            }
           }}
           onCurrencyChange={(newCurrency) => {
             console.log('Currency change in new customer mode:', newCurrency);

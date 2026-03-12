@@ -152,7 +152,7 @@ export const CurrencySelector: React.FC<CurrencySelectorProps> = ({
                 All currencies
               </h3>
               <div className="space-y-0">
-                {ALL_CURRENCIES.map(currency => renderCurrencyButton(currency, false))}
+                {ALL_CURRENCIES.map(currency => renderCurrencyButton(currency, true))}
               </div>
             </div>
           </>

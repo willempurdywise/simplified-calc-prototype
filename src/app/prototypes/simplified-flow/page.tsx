@@ -7,6 +7,7 @@ import { LaunchpadView } from './LaunchpadView';
 import { RecipientSelectionView } from './RecipientSelectionView';
 import { CalculatorReviewView } from './CalculatorReviewView';
 import { PaymentReviewView } from './PaymentReviewView';
+import { PaymentSuccessView } from './PaymentSuccessView';
 import { FlowVisualization } from './FlowVisualization';
 import { HomeMainView } from '../home/HomeMainView';
 import { RecipientProfile, getRecipientCurrency } from '@/app/utils/recipientData';
@@ -18,7 +19,7 @@ import { RecipientTypeView } from './RecipientTypeView';
 import { RecipientDetailsView } from './RecipientDetailsView';
 import { PageSheet } from '@/app/components/PageSheet';
 
-export type SendFlowStep = 'home' | 'launchpad' | 'recipient' | 'country-selector' | 'calculator' | 'review';
+export type SendFlowStep = 'home' | 'launchpad' | 'recipient' | 'country-selector' | 'calculator' | 'review' | 'success';
 export type AddRecipientStep = 'add-recipient' | 'recipient-type' | 'recipient-details' | null;
 
 function SendFlowContent() {
@@ -50,6 +51,9 @@ function SendFlowContent() {
   const [showCountrySelectorOverlay, setShowCountrySelectorOverlay] = useState(false);
   const [tempSelectedCurrency, setTempSelectedCurrency] = useState<string>(fromCurrency);
   const [shouldReopenPaymentSelector, setShouldReopenPaymentSelector] = useState(false);
+  const [totalFees, setTotalFees] = useState<number>(0);
+  const [isConfirmingPayment, setIsConfirmingPayment] = useState(false);
+
   const handleStartSend = () => {
     setDirection('forward');
     setCurrentStep('recipient');
@@ -126,12 +130,27 @@ function SendFlowContent() {
     setAddRecipientStep(null);
   };
 
-  const handleCalculatorComplete = () => {
+  const handleCalculatorComplete = (quote: any) => {
+    // Store the fee from the quote
+    if (quote && quote.fee) {
+      setTotalFees(quote.fee);
+    }
     setDirection('forward');
     setCurrentStep('review');
   };
+  const handleConfirmPayment = () => {
+    setIsConfirmingPayment(true);
+
+    // Simulate payment processing for 2.5 seconds
+    setTimeout(() => {
+      setIsConfirmingPayment(false);
+      setDirection('forward');
+      setCurrentStep('success');
+    }, 2500);
+  };
+
   const handleBack = () => {
-    const stepOrder: SendFlowStep[] = newCustomerMode ? ['home', 'calculator', 'review'] : ['launchpad', 'recipient', 'calculator', 'review'];
+    const stepOrder: SendFlowStep[] = newCustomerMode ? ['home', 'calculator', 'review', 'success'] : ['launchpad', 'recipient', 'calculator', 'review', 'success'];
     const currentIndex = stepOrder.indexOf(currentStep);
     if (currentIndex > 0) {
       const newPreviousStep = stepOrder[currentIndex - 1];
@@ -249,7 +268,7 @@ function SendFlowContent() {
                   </div>
                 )}
                 {currentStep === 'launchpad' && (
-                  <LaunchpadView key="launchpad" onStartSend={handleStartSend} />
+                  <LaunchpadView key="launchpad" onStartSend={handleStartSend} direction={direction} />
                 )}
                 {currentStep === 'recipient' && (
                   <RecipientSelectionView
@@ -308,11 +327,22 @@ function SendFlowContent() {
                     fromCurrency={fromCurrency}
                     toCurrency={toCurrency}
                     paymentMethodName={selectedPaymentMethodId.includes('wise') ? 'Main account' : selectedPaymentMethodId.includes('barclays') ? 'Barclays debit' : 'Bank account'}
-                    totalFees="3.00"
+                    totalFees={totalFees.toFixed(2)}
                     exchangeRate={`1 ${fromCurrency} = 1.3351 ${toCurrency}`}
                     direction={direction}
                     onBack={handleBack}
-                    onConfirm={() => setCurrentStep('launchpad')}
+                    onConfirm={handleConfirmPayment}
+                    isConfirming={isConfirmingPayment}
+                  />
+                )}
+                {currentStep === 'success' && (
+                  <PaymentSuccessView
+                    key="success"
+                    recipient={selectedRecipient}
+                    onDone={() => {
+                      setDirection('backward');
+                      setCurrentStep('launchpad');
+                    }}
                   />
                 )}
               </AnimatePresence>

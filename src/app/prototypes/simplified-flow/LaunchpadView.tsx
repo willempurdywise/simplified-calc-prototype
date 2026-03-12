@@ -6,9 +6,10 @@ import Image from 'next/image';
 
 interface LaunchpadViewProps {
   onStartSend: () => void;
+  direction?: 'forward' | 'backward';
 }
 
-export function LaunchpadView({ onStartSend }: LaunchpadViewProps) {
+export function LaunchpadView({ onStartSend, direction = 'forward' }: LaunchpadViewProps) {
   return (
     <motion.div
       className="h-full bg-wise-background-screen flex flex-col overflow-y-auto absolute inset-0"
@@ -42,7 +43,7 @@ export function LaunchpadView({ onStartSend }: LaunchpadViewProps) {
           <h6 className="text-base font-normal text-wise-content-tertiary text-left">Total balance</h6>
           <div className="flex items-center gap-3 mt-2">
             <h3 className="text-wise-content-primary font-semibold" style={{ fontSize: '1.75rem', lineHeight: '1.75rem' }}>
-              82.00 USD
+              18,452.92 USD
             </h3>
             <Button variant="neutral-grey" size="medium" iconOnly>
               <ChartColumnIncreasing className="h-5 w-5" />
@@ -51,7 +52,7 @@ export function LaunchpadView({ onStartSend }: LaunchpadViewProps) {
         </div>
 
         {/* Action Buttons */}
-        <div className="flex gap-3 mb-6">
+        <div className="flex gap-2 mb-6">
           <Button variant="primary" size="small" onClick={onStartSend}>
             Send
           </Button>

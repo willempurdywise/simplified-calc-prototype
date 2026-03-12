@@ -19,6 +19,7 @@ interface PaymentReviewViewProps {
   direction: 'forward' | 'backward';
   onBack: () => void;
   onConfirm: () => void;
+  isConfirming?: boolean;
 }
 
 export function PaymentReviewView({
@@ -32,7 +33,8 @@ export function PaymentReviewView({
   exchangeRate,
   direction,
   onBack,
-  onConfirm
+  onConfirm,
+  isConfirming = false
 }: PaymentReviewViewProps) {
   const springTransition = {
     type: "spring" as const,
@@ -109,6 +111,9 @@ export function PaymentReviewView({
       maximumFractionDigits: 2
     }).format(num);
   };
+
+  // Calculate total you pay (amount + fees)
+  const totalYouPay = parseFloat(fromAmount) + parseFloat(totalFees);
 
   const recipientName = recipient?.name || 'Recipient';
   const recipientBankName = recipient?.bankName || recipient?.handle || 'Bank account';
@@ -202,12 +207,9 @@ export function PaymentReviewView({
             <p className="text-sm text-wise-content-secondary leading-[1.55] tracking-[-0.084px]">
               You pay
             </p>
-            <div className="flex items-center gap-1">
-              <p className="text-sm font-semibold text-wise-interactive-primary leading-[1.55] tracking-[-0.084px]">
-                {formatAmount(fromAmount)} {fromCurrency}
-              </p>
-              <ChevronRight className="h-4 w-4 text-wise-interactive-primary" />
-            </div>
+            <p className="text-sm font-semibold text-wise-content-primary leading-[1.55] tracking-[-0.084px]">
+              {formatAmount(totalYouPay.toString())} {fromCurrency}
+            </p>
           </div>
 
           {/* Total fees */}
@@ -235,12 +237,9 @@ export function PaymentReviewView({
             <p className="text-sm text-wise-content-secondary leading-[1.55] tracking-[-0.084px]">
               Paying with
             </p>
-            <div className="flex items-center gap-1">
-              <p className="text-sm font-semibold text-wise-interactive-primary leading-[1.55] tracking-[-0.084px]">
-                {paymentMethodName} / {fromCurrency}
-              </p>
-              <ChevronRight className="h-4 w-4 text-wise-interactive-primary" />
-            </div>
+            <p className="text-sm font-semibold text-wise-content-primary leading-[1.55] tracking-[-0.084px]">
+              {paymentMethodName} / {fromCurrency}
+            </p>
           </div>
 
           {/* Divider */}
@@ -251,20 +250,32 @@ export function PaymentReviewView({
             <p className="text-sm text-wise-content-secondary leading-[1.55] tracking-[-0.084px]">
               Arrives
             </p>
-            <div className="flex items-center gap-1">
-              <p className="text-sm font-semibold text-wise-interactive-primary leading-[1.55] tracking-[-0.084px]">
-                in seconds
-              </p>
-              <ChevronRight className="h-4 w-4 text-wise-interactive-primary" />
-            </div>
+            <p className="text-sm font-semibold text-wise-content-primary leading-[1.55] tracking-[-0.084px]">
+              in seconds
+            </p>
           </div>
         </div>
       </div>
 
       {/* Send now button */}
       <div className="px-4 pb-8 pt-4 flex-shrink-0">
-        <Button variant="primary" size="large" onClick={onConfirm} className="w-full">
-          Send now
+        <Button
+          variant="primary"
+          size="large"
+          onClick={onConfirm}
+          disabled={isConfirming}
+          className="w-full"
+        >
+          <div className="flex items-center justify-center min-h-[28px]">
+            {isConfirming ? (
+              <svg className="animate-spin h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+              </svg>
+            ) : (
+              'Send now'
+            )}
+          </div>
         </Button>
       </div>
     </motion.div>

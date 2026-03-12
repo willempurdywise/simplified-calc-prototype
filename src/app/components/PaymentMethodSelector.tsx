@@ -20,6 +20,7 @@ interface PaymentMethodSelectorProps {
   onCurrencyChange?: (currency: string) => void; // Callback when currency changes in new customer mode
   defaultTab?: "wise" | "external"; // Force a specific tab to be active on open
   onOtherCurrencyClick?: () => void; // Callback when "Other" currency pill is clicked
+  hideFees?: boolean; // Hide fee information when amount is 0
 }
 
 export function PaymentMethodSelector({
@@ -32,6 +33,7 @@ export function PaymentMethodSelector({
   onOtherCurrencyClick,
   onCurrencyChange,
   defaultTab: propDefaultTab,
+  hideFees = false,
 }: PaymentMethodSelectorProps) {
   // Determine which tab should be active by default
   // Default to Wise unless an external method is already selected
@@ -41,6 +43,11 @@ export function PaymentMethodSelector({
 
   const [activeTab, setActiveTab] = useState<'wise' | 'external'>(defaultTab);
   const [selectedCurrencyFilter, setSelectedCurrencyFilter] = useState<string>(currency);
+
+  // Update activeTab when defaultTab prop changes (e.g., when reopening from "Other" flow)
+  useEffect(() => {
+    setActiveTab(defaultTab);
+  }, [defaultTab]);
 
   // Update currency filter when currency or activeTab changes
   useEffect(() => {
@@ -294,6 +301,23 @@ export function PaymentMethodSelector({
               ) : (
                 // External methods list - grouped by saved/available
                 <div className="space-y-0">
+                  {/* Info banner when fees are hidden */}
+                  {hideFees && (
+                    <div className="mb-4 mt-2 flex items-start gap-3 p-3 bg-wise-background-neutral rounded-xl">
+                      <div className="flex-shrink-0 w-6 h-6 rounded-full bg-wise-content-secondary flex items-center justify-center">
+                        <Image
+                          src="/icons/info-icon.svg"
+                          alt="Info"
+                          width={16}
+                          height={16}
+                          style={{ filter: 'brightness(0) invert(1)' }}
+                        />
+                      </div>
+                      <p className="text-sm text-wise-content-secondary flex-1">
+                        Enter an amount to see your fees.
+                      </p>
+                    </div>
+                  )}
                   {currentMethods.filter(m => m.saved).length > 0 && (
                     <div>
                       <h3 className="text-lg font-semibold text-wise-content-primary mb-3 pt-4">Saved</h3>
@@ -305,6 +329,7 @@ export function PaymentMethodSelector({
                             isSelected={method.id === selectedMethodId}
                             onSelect={handleSelect}
                             currency={selectedCurrencyFilter}
+                            hideFees={hideFees}
                           />
                         ))}
                       </div>
@@ -321,6 +346,7 @@ export function PaymentMethodSelector({
                             isSelected={method.id === selectedMethodId}
                             onSelect={handleSelect}
                             currency={selectedCurrencyFilter}
+                            hideFees={hideFees}
                           />
                         ))}
                       </div>
@@ -347,6 +373,7 @@ interface PaymentMethodItemProps {
   onSelect: (methodId: string) => void;
   showGenericOnly?: boolean; // Show only generic payment method name, not bank details
   currency?: string; // Selected currency for displaying the correct fee
+  hideFees?: boolean; // Hide fee information
 }
 
 interface WiseAccountGroupProps {
@@ -421,7 +448,7 @@ function WiseAccountGroup({ accountName, methods, selectedMethodId, onSelect }: 
   );
 }
 
-function PaymentMethodItem({ method, isSelected, onSelect, showGenericOnly = false, currency }: PaymentMethodItemProps) {
+function PaymentMethodItem({ method, isSelected, onSelect, showGenericOnly = false, currency, hideFees = false }: PaymentMethodItemProps) {
   // Determine which icon to show
   const getPaymentIcon = () => {
     const nameLower = method.paymentMethodName.toLowerCase();
@@ -505,14 +532,15 @@ function PaymentMethodItem({ method, isSelected, onSelect, showGenericOnly = fal
           <p className="font-semibold text-wise-content-primary">
             {method.bankName || method.paymentMethodName}
           </p>
-          {!showGenericOnly && method.deliveryEstimate && (() => {
-            const displayFee = method.fees && currency ? method.fees[currency] : method.fee;
-            return displayFee && (
-              <p className="text-sm text-wise-content-secondary">
-                {displayFee} • Arrives {method.deliveryEstimate}
-              </p>
-            );
-          })()}
+          {!showGenericOnly && method.deliveryEstimate && (
+            <p className="text-sm text-wise-content-secondary">
+              {!hideFees && (() => {
+                const displayFee = method.fees && currency ? method.fees[currency] : method.fee;
+                return displayFee ? `${displayFee} • ` : '';
+              })()}
+              Arrives {method.deliveryEstimate}
+            </p>
+          )}
         </div>
       </div>
 
