@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { X, Check, ChevronRight, CreditCard, Building2, Smartphone } from 'lucide-react';
 import Image from 'next/image';
@@ -18,6 +18,8 @@ interface PaymentMethodSelectorProps {
   mode?: 'standard' | 'new-customer'; // New customer mode shows generic payment methods only
   amount?: number; // Amount for calculating fees in new customer mode
   onCurrencyChange?: (currency: string) => void; // Callback when currency changes in new customer mode
+  defaultTab?: "wise" | "external"; // Force a specific tab to be active on open
+  onOtherCurrencyClick?: () => void; // Callback when "Other" currency pill is clicked
 }
 
 export function PaymentMethodSelector({
@@ -27,16 +29,23 @@ export function PaymentMethodSelector({
   onClose,
   mode = 'standard',
   amount = 0,
+  onOtherCurrencyClick,
   onCurrencyChange,
+  defaultTab: propDefaultTab,
 }: PaymentMethodSelectorProps) {
   // Determine which tab should be active by default
   // Default to Wise unless an external method is already selected
   const allMethods = getAllPaymentMethods();
   const selectedMethod = allMethods.find(m => m.id === selectedMethodId);
-  const defaultTab = selectedMethod?.type === 'external' ? 'external' : 'wise';
+  const defaultTab = propDefaultTab || (selectedMethod?.type === 'external' ? 'external' : 'wise');
 
   const [activeTab, setActiveTab] = useState<'wise' | 'external'>(defaultTab);
   const [selectedCurrencyFilter, setSelectedCurrencyFilter] = useState<string>(currency);
+
+  // Update currency filter when currency or activeTab changes
+  useEffect(() => {
+    setSelectedCurrencyFilter(currency);
+  }, [currency, activeTab]);
 
   // Reset currency filter when switching to External tab
   const handleTabChange = (tab: 'wise' | 'external') => {
@@ -73,6 +82,19 @@ export function PaymentMethodSelector({
   // Available currencies for filter pills (for this prototype)
   const availableCurrencies = ['GBP', 'USD', 'EUR'];
 
+  const getFlagPath = (currency: string): string => {
+    switch (currency) {
+      case 'GBP':
+        return '/flags/United Kingdom.svg';
+      case 'EUR':
+        return '/flags/Euro.svg';
+      case 'USD':
+        return '/flags/United States.svg';
+      default:
+        return '/flags/United States.svg';
+    }
+  };
+
   const handleSelect = (methodId: string) => {
     onSelect(methodId);
   };
@@ -94,7 +116,7 @@ export function PaymentMethodSelector({
       </div>
 
       {/* Title - Centered */}
-      <div className="px-6 pb-6 flex-shrink-0 text-center">
+      <div className="px-4 pb-6 flex-shrink-0 text-center">
         <h2 className="font-wise text-3xl uppercase font-extrabold text-wise-content-primary">
           CHOOSE HOW TO PAY
         </h2>
@@ -103,7 +125,7 @@ export function PaymentMethodSelector({
         {/* Currency Pills - Show in new customer mode */}
         {mode === 'new-customer' && (
           <>
-            <div className="px-6 pb-4 flex-shrink-0">
+            <div className="px-4 pb-4 flex-shrink-0">
               <p className="text-sm font-semibold text-wise-content-primary mb-2">Pay for transfer in</p>
               <div className="flex items-center gap-2">
                 {availableCurrencies.map((curr) => (
@@ -115,23 +137,35 @@ export function PaymentMethodSelector({
                         onCurrencyChange(curr);
                       }
                     }}
-                    className={`px-3 py-1.5 rounded-full text-sm font-medium transition-colors ${
+                    className={`px-3 py-1.5 rounded-full text-sm font-medium transition-all hover:bg-gray-200 flex items-center gap-1.5 ${
                       selectedCurrencyFilter === curr
-                        ? 'bg-wise-interactive-primary text-white'
+                        ? 'text-wise-green-forest'
                         : 'bg-wise-background-neutral text-wise-content-secondary'
                     }`}
+                    style={selectedCurrencyFilter === curr ? { backgroundColor: '#E2F6D5' } : undefined}
                   >
+                    <Image
+                      src={getFlagPath(curr)}
+                      alt={curr}
+                      width={16}
+                      height={16}
+                      className="rounded-sm"
+                    />
                     {curr}
+                    {selectedCurrencyFilter === curr && (
+                      <Check className="w-3 h-3" />
+                    )}
                   </button>
                 ))}
                 <button
-                  className="px-3 py-1.5 rounded-full text-sm font-medium bg-wise-background-neutral text-wise-content-secondary"
+                  onClick={() => onOtherCurrencyClick?.()}
+                  className="px-3 py-1.5 rounded-full text-sm font-medium bg-wise-background-neutral text-wise-content-secondary transition-all hover:bg-gray-200"
                 >
-                  ...
+                  View all
                 </button>
               </div>
             </div>
-            <div className="px-6 py-2">
+            <div className="px-4 py-2">
               <div className="border-t border-wise-border-neutral" />
             </div>
           </>
@@ -139,7 +173,7 @@ export function PaymentMethodSelector({
 
         {/* Tabs - Only show in standard mode */}
         {mode === 'standard' && (
-          <div className="px-6 pb-4 flex-shrink-0">
+          <div className="px-4 pb-4 flex-shrink-0">
             <div className="flex gap-2 bg-wise-interactive-neutral-grey-mid p-1 rounded-full">
               <button
                 onClick={() => handleTabChange('wise')}
@@ -168,37 +202,49 @@ export function PaymentMethodSelector({
         {/* Currency Filter Pills - Only show on External tab in standard mode */}
         {mode === 'standard' && activeTab === 'external' && (
           <>
-            <div className="px-6 pb-4 flex-shrink-0">
+            <div className="px-4 pb-4 flex-shrink-0">
               <p className="text-sm font-semibold text-wise-content-primary mb-2">Pay for transfer in</p>
               <div className="flex items-center gap-2">
                 {availableCurrencies.map((curr) => (
                   <button
                     key={curr}
                     onClick={() => setSelectedCurrencyFilter(curr)}
-                    className={`px-3 py-1.5 rounded-full text-sm font-medium transition-colors ${
+                    className={`px-3 py-1.5 rounded-full text-sm font-medium transition-all hover:bg-gray-200 flex items-center gap-1.5 ${
                       selectedCurrencyFilter === curr
-                        ? 'bg-wise-interactive-primary text-white'
+                        ? 'text-wise-green-forest'
                         : 'bg-wise-background-neutral text-wise-content-secondary'
                     }`}
+                    style={selectedCurrencyFilter === curr ? { backgroundColor: '#E2F6D5' } : undefined}
                   >
+                    <Image
+                      src={getFlagPath(curr)}
+                      alt={curr}
+                      width={16}
+                      height={16}
+                      className="rounded-sm"
+                    />
                     {curr}
+                    {selectedCurrencyFilter === curr && (
+                      <Check className="w-3 h-3" />
+                    )}
                   </button>
                 ))}
                 <button
-                  className="px-3 py-1.5 rounded-full text-sm font-medium bg-wise-background-neutral text-wise-content-secondary"
+                  onClick={() => onOtherCurrencyClick?.()}
+                  className="px-3 py-1.5 rounded-full text-sm font-medium bg-wise-background-neutral text-wise-content-secondary transition-all hover:bg-gray-200"
                 >
-                  ...
+                  View all
                 </button>
               </div>
             </div>
-            <div className="px-6 py-2">
+            <div className="px-4 py-2">
               <div className="border-t border-wise-border-neutral" />
             </div>
           </>
         )}
 
         {/* Method List */}
-        <div className="flex-1 overflow-y-auto px-6 pb-6">
+        <div className="flex-1 overflow-y-auto px-4 pb-6">
           <AnimatePresence mode="wait">
             <motion.div
               key={mode === 'new-customer' ? 'new-customer' : activeTab}
@@ -381,20 +427,24 @@ function PaymentMethodItem({ method, isSelected, onSelect, showGenericOnly = fal
     const nameLower = method.paymentMethodName.toLowerCase();
     
     // If it's a saved method with a bank icon, try to load it
-    if (method.icon && method.icon !== 'visa' && method.icon !== 'mastercard' && method.icon !== 'wise') {
-      const iconPath = `/banks/uk/${method.icon}.webp`;
+    if (method.icon && method.icon !== 'visa' && method.icon !== 'mastercard' && method.icon !== 'wise' && method.icon !== 'apple') {
+      // Determine country folder based on currency
+      const currencyToFolder: Record<string, string> = {
+        'GBP': 'uk',
+        'USD': 'us',
+        'EUR': 'ger', // Default to UK for EUR
+      };
+      const folder = currencyToFolder[currency] || 'uk';
+      const iconPath = `/banks/${folder}/${method.icon}.webp`;
+      
       return (
-        <div className="w-10 h-10 rounded-full overflow-hidden flex items-center justify-center bg-wise-interactive-neutral-grey flex-shrink-0">
+        <div className="w-10 h-10 rounded-full overflow-hidden flex items-center justify-center bg-white border border-wise-border-neutral flex-shrink-0">
           <Image
             src={iconPath}
-            alt={method.paymentMethodName}
+            alt={method.bankName || method.paymentMethodName}
             width={40}
             height={40}
-            className="object-cover"
-            onError={(e) => {
-              // Fallback to icon if image fails
-              e.currentTarget.style.display = 'none';
-            }}
+            className="object-contain"
           />
         </div>
       );
@@ -404,7 +454,13 @@ function PaymentMethodItem({ method, isSelected, onSelect, showGenericOnly = fal
     if (nameLower.includes('apple')) {
       return (
         <div className="w-10 h-10 rounded-full flex items-center justify-center bg-wise-interactive-neutral-grey flex-shrink-0">
-          <Smartphone className="h-5 w-5 text-wise-content-primary" />
+          <Image
+            src="/apple-pay.svg"
+            alt="Apple Pay"
+            width={24}
+            height={24}
+            className="object-contain"
+          />
         </div>
       );
     }
@@ -425,15 +481,15 @@ function PaymentMethodItem({ method, isSelected, onSelect, showGenericOnly = fal
     );
   };
 
+
   return (
     <button
       onClick={() => onSelect(method.id)}
-      className={`w-full flex items-center justify-between py-4 rounded-xl ${
+      className={`w-full flex items-center justify-between gap-3 px-2 py-4 rounded-xl transition-all ${
         isSelected
-          ? 'bg-wise-interactive-neutral-grey-light border-2 border-wise-interactive-primary'
-          : 'border-2 border-transparent'
-      }`}
-    >
+          ? 'bg-wise-green-light'
+          : 'hover:bg-wise-background-neutral'
+      }`}>
       <div className="flex items-center gap-3">
         {/* Icon/Logo */}
         {method.icon === 'wise' ? (
@@ -447,7 +503,7 @@ function PaymentMethodItem({ method, isSelected, onSelect, showGenericOnly = fal
         {/* Method Info */}
         <div className="text-left">
           <p className="font-semibold text-wise-content-primary">
-            {showGenericOnly ? method.paymentMethodName : method.truncatedDisplay}
+            {method.bankName || method.paymentMethodName}
           </p>
           {!showGenericOnly && method.deliveryEstimate && (() => {
             const displayFee = method.fees && currency ? method.fees[currency] : method.fee;
@@ -487,11 +543,17 @@ function NewCustomerPaymentMethodItem({
   // Get icon based on payment method name
   const getPaymentIcon = () => {
     const nameLower = method.name.toLowerCase();
-    
+
     if (nameLower.includes('apple')) {
       return (
         <div className="w-10 h-10 rounded-full flex items-center justify-center bg-wise-interactive-neutral-grey flex-shrink-0">
-          <Smartphone className="h-5 w-5 text-wise-content-primary" />
+          <Image
+            src="/apple-pay.svg"
+            alt="Apple Pay"
+            width={24}
+            height={24}
+            className="object-contain"
+          />
         </div>
       );
     }
@@ -512,15 +574,15 @@ function NewCustomerPaymentMethodItem({
     );
   };
 
+
   return (
     <button
       onClick={() => onSelect(method.id)}
-      className={`w-full flex items-center justify-between py-4 rounded-xl ${
+      className={`w-full flex items-center justify-between gap-3 px-2 py-4 rounded-xl transition-all ${
         isSelected
-          ? 'bg-wise-interactive-neutral-grey-light border-2 border-wise-interactive-primary'
-          : 'border-2 border-transparent'
-      }`}
-    >
+          ? 'bg-wise-green-light'
+          : 'hover:bg-wise-background-neutral'
+      }`}>
       <div className="flex items-center gap-3">
         {/* Icon/Logo */}
         {getPaymentIcon()}

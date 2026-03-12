@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { ArrowLeft, Lock, ChevronRight, X, Info } from 'lucide-react';
+import { ArrowLeft, Lock, ChevronRight, X, Info, Landmark, Building2, CreditCard } from 'lucide-react';
 import Button from '@/app/components/Button';
 import { RecipientProfile } from '@/app/utils/recipientData';
 import Image from 'next/image';
@@ -34,12 +34,16 @@ interface CalculatorReviewViewProps {
   newCustomerMode?: boolean; // Show generic payment methods without bank details
   skipTooltips?: boolean; // Skip first-time tooltips for demo purposes
   onAddRecipient?: () => void; // Callback for adding a new recipient
-  onSelectRecipientCurrency?: () => void; // Callback for selecting recipient currency (new customer)
+  onSelectRecipientCurrency?: (context: 'from' | 'to') => void; // Callback for selecting recipient currency (new customer)
   // Reference props (optional, for external state management)
   referenceText?: string;
   referenceText2?: string;
   onReferenceTextChange?: (value: string) => void;
   onReferenceText2Change?: (value: string) => void;
+  onOtherCurrencyClick?: () => void; // Callback when "Other" currency pill is clicked in existing customer flow
+  selectedCurrencyFromSelector?: string; // Currency selected from the currency selector overlay
+  shouldReopenPaymentSelector?: boolean; // Flag to reopen payment selector after currency change
+  onPaymentSelectorReopened?: () => void; // Callback when payment selector is reopened
 }
 
 export function CalculatorReviewView({
@@ -68,6 +72,10 @@ export function CalculatorReviewView({
   referenceText2: externalReferenceText2,
   onReferenceTextChange,
   onReferenceText2Change,
+  onOtherCurrencyClick,
+  selectedCurrencyFromSelector,
+  shouldReopenPaymentSelector,
+  onPaymentSelectorReopened,
 }: CalculatorReviewViewProps) {
   const [focusedInput, setFocusedInput] = useState<'from' | 'to'>('from');
   const [quote, setQuote] = useState<WiseQuote | null>(null);
@@ -77,6 +85,7 @@ export function CalculatorReviewView({
   const [showKeyboard, setShowKeyboard] = useState(initialShowKeyboard);
   const [showFeesModal, setShowFeesModal] = useState(false);
   const [showPaymentMethodSelector, setShowPaymentMethodSelector] = useState(false);
+  const [cameFromOtherTab, setCameFromOtherTab] = useState(false);
   const [showScheduleModal, setShowScheduleModal] = useState(false);
   const [showRecipientDetailsModal, setShowRecipientDetailsModal] = useState(initialShowRecipientDetails);
   const [showFirstTimeTooltip, setShowFirstTimeTooltip] = useState(false);
@@ -186,21 +195,68 @@ export function CalculatorReviewView({
     : null;
 
   // In new customer mode, show generic payment method name and calculate fees from rules
-  const paymentMethodName = newCustomerMode && selectedNewCustomerMethod
+  const paymentMethodName = newCustomerMode && selectedNewCustomerMethod && parseFloat(fromAmount) > 0
     ? selectedNewCustomerMethod.name
     : newCustomerMode
     ? 'Select method'
     : (selectedPaymentMethod?.truncatedDisplay || 'Select method');
 
   const exchangeRate = quote?.rate || 1.3594;
-  const fee = newCustomerMode && selectedNewCustomerMethod && amount > 0
+  const fee = newCustomerMode && selectedNewCustomerMethod && parseFloat(fromAmount) > 0 && amount > 0
     ? calculateNewCustomerFee(amount, selectedNewCustomerMethod.feePercent)
     : (quote?.fee || 1.44);
-  const estimatedDelivery = newCustomerMode && selectedNewCustomerMethod
+  const estimatedDelivery = newCustomerMode && selectedNewCustomerMethod && parseFloat(fromAmount) > 0
     ? formatDeliveryTime(selectedNewCustomerMethod.deliveryTime)
     : (quote?.deliveryEstimate || 'in 10 hours');
 
+
+  // Helper function to get full bank name from truncated version
+  const getFullBankName = (truncatedName: string | undefined): string => {
+    if (!truncatedName) return '';
+    
+    const bankNameMap: Record<string, string> = {
+      'JP Morgan Ch...': 'JP Morgan Chase',
+      'Monzo Bank L..': 'Monzo Bank',
+      'Intesa Sanpa..': 'Intesa Sanpaolo',
+      'Banco Santand..': 'Banco Santander',
+      'Bank of Amer..': 'Bank of America',
+      'Bank of Irel..': 'Bank of Ireland',
+      'HSBC Hong Ko..': 'HSBC Hong Kong',
+      'NatWest Ban..': 'NatWest Bank',
+      'UBS Switzerl..': 'UBS Switzerland',
+    };
+    
+    return bankNameMap[truncatedName] || truncatedName;
+  };
+
+
+  // Helper function to get payment type icon for new customer mode
+  const getNewCustomerPaymentIcon = (methodName: string) => {
+    const nameLower = methodName.toLowerCase();
+    
+    if (nameLower.includes('card') || nameLower.includes('debit') || nameLower.includes('credit')) {
+      return <CreditCard className="h-3 w-3 text-wise-content-primary" />;
+    }
+    
+    // Default to bank/building icon for bank transfers
+    return <Building2 className="h-3 w-3 text-wise-content-primary" />;
+  };
+
   // Show tooltip for existing customers on mount
+
+  // Reopen payment selector after currency selection from "Other"
+  useEffect(() => {
+    if (shouldReopenPaymentSelector) {
+      const timer = setTimeout(() => {
+        setShowPaymentMethodSelector(true);
+        onPaymentSelectorReopened?.();
+      }, 100);
+      return () => clearTimeout(timer);
+    }
+  }, [shouldReopenPaymentSelector, onPaymentSelectorReopened]);
+
+
+
   useEffect(() => {
     if (!newCustomerMode && !hasSeenExistingCustomerTooltip && !skipTooltips) {
       const timer = setTimeout(() => {
@@ -831,7 +887,7 @@ export function CalculatorReviewView({
         </Button>
 
         <div className="flex flex-col items-center flex-1">
-          <h2 className="text-base font-medium text-wise-content-primary font-sans normal-case">Send money</h2>
+          <h2 className="text-base font-semibold text-wise-content-primary font-sans normal-case">Send money</h2>
           {!isSameCurrency && (
             <div className="flex justify-center items-center mt-0.5 overflow-hidden">
               <AnimatePresence mode="wait">
@@ -874,7 +930,7 @@ export function CalculatorReviewView({
 
         <Button variant="neutral-grey" size="medium" iconOnly>
           <Image
-            src="/ai-button.png"
+            src="/icons/assist.svg"
             alt="AI Assistant"
             width={20}
             height={20}
@@ -896,7 +952,17 @@ export function CalculatorReviewView({
             <div className="flex items-center gap-2 flex-1 justify-end">
               <button
                 ref={paymentMethodRef}
-                onClick={() => setShowPaymentMethodSelector(true)}
+                onClick={() => {
+                  if (newCustomerMode && parseFloat(fromAmount) === 0) {
+                    onSelectRecipientCurrency?.('from');
+                  } else {
+                    const currentMethod = getPaymentMethodById(selectedPaymentMethodId);
+                    if (currentMethod?.type === 'external') {
+                      setCameFromOtherTab(true);
+                    }
+                    setShowPaymentMethodSelector(true);
+                  }
+                }}
                 className="flex items-center gap-1 pl-1 pr-2 py-1 rounded-full flex-shrink-0 hover:bg-wise-background-neutral transition-colors relative"
                 style={{
                   border: isPaymentMethodLoading
@@ -921,39 +987,65 @@ export function CalculatorReviewView({
                     className="flex items-center gap-1"
                   >
                     {isSameCurrency && selectedPaymentMethod?.type === 'wise' ? (
-                      // Wise account: Show Wise icon, account name, currency
+                      // Wise account: Show overlapping avatars, account name, currency
                       <>
-                        <div className="w-6 h-6">
-                          <Image
-                            src="/icons/wise-badge.svg"
-                            alt="Wise"
-                            width={24}
-                            height={20}
-                          />
+                        <div className="flex items-center relative" style={{ marginRight: '2px' }}>
+                          {/* Account avatar (on top) */}
+                          <div className="w-6 h-6 relative z-10 rounded-full bg-white" style={{ boxShadow: '0 0 0 2px white' }}>
+                            <Image
+                              src="/icons/wise-badge.svg"
+                              alt="Wise"
+                              width={24}
+                              height={24}
+                            />
+                          </div>
+                          {/* Currency avatar (behind, offset by 4px) */}
+                          <div className="w-6 h-6 rounded-full overflow-hidden relative" style={{ marginLeft: '-4px', boxShadow: '0 0 0 2px white' }}>
+                            <Image
+                              src={getFlagPath(fromCurrency)}
+                              alt={fromCurrency}
+                              width={24}
+                              height={24}
+                              className="object-cover"
+                            />
+                          </div>
                         </div>
                         <span className="text-sm font-semibold text-wise-content-primary">{selectedPaymentMethod.accountName || paymentMethodName}</span>
                         <span className="text-wise-content-tertiary text-[3px] leading-none mx-0">•</span>
                         <span className="text-sm font-semibold text-wise-content-secondary">{fromCurrency}</span>
                       </>
                     ) : (
-                      // External bank: Show bank icon/avatar, account name, currency
+                      // External bank: Show overlapping avatars, account name, currency
                       <>
-                        <div className="w-6 h-6 rounded-full overflow-hidden border border-gray-200">
-                          {selectedPaymentMethod?.icon ? (
-                            <Image
-                              src={selectedPaymentMethod.icon}
-                              alt={paymentMethodName}
-                              width={20}
-                              height={20}
-                            />
-                          ) : (
+                        <div className="flex items-center relative" style={{ marginRight: '2px' }}>
+                          {/* Account avatar (on top) */}
+                          <div className="w-6 h-6 rounded-full overflow-hidden relative z-10 bg-wise-interactive-neutral-grey flex items-center justify-center" style={{ boxShadow: '0 0 0 2px white' }}>
+                            {newCustomerMode && selectedNewCustomerMethod && parseFloat(fromAmount) > 0 ? (
+                              // New customer: Show payment type icon
+                              getNewCustomerPaymentIcon(selectedNewCustomerMethod.name)
+                            ) : selectedPaymentMethod?.icon ? (
+                              // Existing customer with bank icon
+                              <Image
+                                src={`/banks/${fromCurrency === 'USD' ? 'us' : fromCurrency === 'EUR' ? 'ger' : 'uk'}/${selectedPaymentMethod.icon}.webp`}
+                                alt={paymentMethodName}
+                                width={24}
+                                height={24}
+                                className="object-contain"
+                              />
+                            ) : (
+                              <div className="w-full h-full bg-wise-interactive-neutral-grey" />
+                            )}
+                          </div>
+                          {/* Currency avatar (behind, offset by 4px) */}
+                          <div className="w-6 h-6 rounded-full overflow-hidden relative" style={{ marginLeft: '-4px', boxShadow: '0 0 0 2px white' }}>
                             <Image
                               src={getFlagPath(fromCurrency)}
                               alt={fromCurrency}
-                              width={20}
-                              height={20}
+                              width={24}
+                              height={24}
+                              className="object-cover"
                             />
-                          )}
+                          </div>
                         </div>
                         <span className="text-sm font-semibold text-wise-content-primary">{paymentMethodName}</span>
                         <span className="text-wise-content-tertiary text-[3px] leading-none mx-0">•</span>
@@ -964,18 +1056,46 @@ export function CalculatorReviewView({
                 ) : (
                   // Empty state or loading: Show only currency flag without payment method
                   <>
-                    <div className="w-6 h-6 rounded-full overflow-hidden border border-gray-200">
-                      <Image
-                        src={getFlagPath(fromCurrency)}
-                        alt={fromCurrency}
-                        width={24}
-                        height={20}
-                      />
-                    </div>
-                    <span className="text-sm font-semibold text-wise-content-primary">{fromCurrency}</span>
+                    {newCustomerMode && selectedNewCustomerMethod && parseFloat(fromAmount) > 0 ? (
+                      // New customer with payment method selected: Show payment icon + currency
+                      <>
+                        <div className="flex items-center relative" style={{ marginRight: '2px' }}>
+                          {/* Payment type avatar */}
+                          <div className="w-6 h-6 rounded-full relative z-10 bg-wise-interactive-neutral-grey flex items-center justify-center" style={{ boxShadow: '0 0 0 2px white' }}>
+                            {getNewCustomerPaymentIcon(selectedNewCustomerMethod.name)}
+                          </div>
+                          {/* Currency avatar (behind, offset by 4px) */}
+                          <div className="w-6 h-6 rounded-full overflow-hidden relative" style={{ marginLeft: '-4px', boxShadow: '0 0 0 2px white' }}>
+                            <Image
+                              src={getFlagPath(fromCurrency)}
+                              alt={fromCurrency}
+                              width={24}
+                              height={24}
+                              className="object-cover"
+                            />
+                          </div>
+                        </div>
+                        <span className="text-sm font-semibold text-wise-content-primary">{paymentMethodName}</span>
+                        <span className="text-wise-content-tertiary text-[3px] leading-none mx-0">•</span>
+                        <span className="text-sm font-semibold text-wise-content-secondary">{fromCurrency}</span>
+                      </>
+                    ) : (
+                      // Empty state: Just currency
+                      <>
+                        <div className="w-6 h-6 rounded-full overflow-hidden" style={{ boxShadow: '0 0 0 2px white' }}>
+                          <Image
+                            src={getFlagPath(fromCurrency)}
+                            alt={fromCurrency}
+                            width={24}
+                            height={20}
+                          />
+                        </div>
+                        <span className="text-sm font-semibold text-wise-content-secondary">{fromCurrency}</span>
+                      </>
+                    )}
                   </>
                 )}
-                <ChevronRight className="h-4 w-4 text-wise-content-primary" />
+                <ChevronRight className="h-4 w-4 text-wise-content-secondary" />
               </button>
             </div>
           </div>
@@ -1087,7 +1207,7 @@ export function CalculatorReviewView({
         <div className="border-t border-dashed border-wise-border-neutral my-6" />
 
         {/* To section - Only show if recipient exists */}
-        {recipient !== null && (
+        {(recipient !== null || newCustomerMode) && (
           <div className="mb-2">
             <div className="flex items-center gap-4 overflow-hidden">
               <label className="font-semibold text-wise-content-primary whitespace-nowrap flex items-center gap-1 flex-shrink min-w-0">
@@ -1097,17 +1217,60 @@ export function CalculatorReviewView({
                   <button
                   onClick={() => {
                     console.log('To pill clicked', { newCustomerMode, recipient, hasCallback: !!onSelectRecipientCurrency });
-                    return newCustomerMode && !recipient ? onSelectRecipientCurrency?.() : setShowRecipientDetailsModal(true);
+                    return newCustomerMode && !recipient ? onSelectRecipientCurrency?.('to') : setShowRecipientDetailsModal(true);
                   }}
                   className={`flex items-center gap-1 pr-2 py-1 border border-wise-border-neutral rounded-full flex-shrink-0 hover:bg-wise-background-neutral transition-colors pl-1`}>
-                  <div className="w-6 h-6 rounded-full overflow-hidden border border-gray-200">
-                    <Image
-                      src={getFlagPath(toCurrency)}
-                      alt={toCurrency}
-                      width={24}
-                      height={20}
-                    />
-                  </div>
+                  {newCustomerMode && !recipient ? (
+                    // New customer empty state: Show only currency avatar
+                    <div className="w-6 h-6 rounded-full overflow-hidden" style={{ boxShadow: '0 0 0 2px white' }}>
+                      <Image
+                        src={getFlagPath(toCurrency)}
+                        alt={toCurrency}
+                        width={24}
+                        height={24}
+                        className="object-cover"
+                      />
+                    </div>
+                  ) : (
+                    // Has recipient: Show overlapping avatars
+                    <div className="flex items-center relative" style={{ marginRight: '2px' }}>
+                      {/* Recipient avatar (on top) - photo, bank icon, or landmark fallback */}
+                      <div className="w-6 h-6 rounded-full overflow-hidden relative z-10 bg-wise-interactive-neutral-grey flex items-center justify-center" style={{ boxShadow: '0 0 0 2px white' }}>
+                        {recipient?.avatar ? (
+                          // Show recipient photo if available
+                          <Image
+                            src={recipient.avatar}
+                            alt={recipient.name}
+                            width={24}
+                            height={24}
+                            className="object-cover"
+                          />
+                        ) : recipient?.badges?.find(b => b.type === 'image' && b.src)?.src ? (
+                          // Show bank icon if available
+                          <Image
+                            src={recipient.badges.find(b => b.type === 'image' && b.src)!.src}
+                            alt={recipient?.bankName || 'Bank'}
+                            width={20}
+                            height={20}
+                            className="object-contain"
+                          />
+                        ) : (
+                          // Show Landmark icon as fallback
+                          <Landmark className="w-3 h-3 text-wise-content-primary" />
+                        )}
+                      </div>
+                      {/* Currency avatar (behind, offset by 4px) */}
+                      <div className="w-6 h-6 rounded-full overflow-hidden relative" style={{ marginLeft: '-4px', boxShadow: '0 0 0 2px white' }}>
+                        <Image
+                          src={getFlagPath(toCurrency)}
+                          alt={toCurrency}
+                          width={24}
+                          height={24}
+                          className="object-cover"
+                        />
+                      </div>
+                    </div>
+                  )}
                   {recipient?.name && (
                     <>
                       <span className="text-sm font-semibold text-wise-content-primary">{truncateName(recipient.name)}</span>
@@ -1115,7 +1278,7 @@ export function CalculatorReviewView({
                     </>
                   )}
                   <span className="text-sm font-semibold text-wise-content-secondary">{toCurrency}</span>
-                  <Info className="h-4 w-4 text-wise-content-primary" />
+                  {newCustomerMode && !recipient ? <ChevronRight className="h-4 w-4 text-wise-content-secondary" /> : <Info className="h-4 w-4 text-wise-content-secondary" />}
                 </button>
               </div>
             </div>
@@ -1214,70 +1377,6 @@ export function CalculatorReviewView({
           </div>
         )}
 
-        {/* Target Currency and Amount - Show when no recipient (new customer mode) */}
-        {recipient === null && (
-          <div className="mb-2">
-            <div className="flex items-center gap-4 overflow-hidden">
-              <label className="font-semibold text-wise-content-primary whitespace-nowrap flex items-center gap-1 flex-shrink min-w-0">
-                <span className="truncate">To</span>
-              </label>
-              <div className="flex items-center gap-2 flex-shrink-0 ml-auto">
-                <button
-                  onClick={() => {}}
-                  className="flex items-center gap-1 px-2 py-1 border border-wise-border-neutral rounded-full flex-shrink-0 hover:bg-wise-background-neutral transition-colors">
-                  <div className="w-6 h-6 rounded-full overflow-hidden border border-gray-200">
-                    <Image
-                      src={getFlagPath(toCurrency)}
-                      alt={toCurrency}
-                      width={24}
-                      height={20}
-                    />
-                  </div>
-                  <span className="text-sm font-semibold text-wise-content-primary">{toCurrency}</span>
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <path d="M6 9l6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                </button>
-              </div>
-            </div>
-            <div className="flex items-center gap-4 mt-1 overflow-hidden">
-              <label className="text-sm text-wise-content-tertiary whitespace-nowrap invisible">To</label>
-              <div className="flex items-center gap-2 flex-1 justify-end">
-                <button
-                  onClick={() => {
-                    if (!showKeyboard) {
-                      setShowKeyboard(true);
-                    }
-                    setFocusedInput('to');
-                  }}
-                  className="text-right font-bold text-wise-green-forest font-wise leading-tight transition-all duration-200 flex items-center justify-end gap-1"
-                  style={{
-                    fontSize: showKeyboard && focusedInput === 'to' ? getActiveFontSize(toAmount) : getInactiveFontSize(toAmount),
-                  }}
-                >
-                  <motion.span
-                    key={toAmount}
-                    initial={{ opacity: 0.92 }}
-                    animate={{ opacity: 1 }}
-                    transition={{ duration: 0.25, ease: [0.4, 0, 0.2, 1] }}
-                  >
-                    {formatNumberWithCommas(toAmount || '0', !showKeyboard)}
-                  </motion.span>
-                  {showKeyboard && focusedInput === 'to' && (
-                    <span
-                      className="inline-block bg-wise-green-forest"
-                      style={{
-                        width: '1px',
-                        height: getCursorHeight(toAmount, focusedInput === 'to'),
-                        animation: 'blink 1s infinite'
-                      }}
-                    />
-                  )}
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
       </div>
 
       {/* Review Details - Always visible, loads in background while keyboard is open */}
@@ -1927,7 +2026,8 @@ export function CalculatorReviewView({
       {showPaymentMethodSelector && (
         <PaymentMethodSelector
           selectedMethodId={newCustomerMode ? (hasManualSelection ? selectedNewCustomerPaymentMethodId : '') : (parseFloat(fromAmount) > 0 ? selectedPaymentMethodId : '')}
-          currency={fromCurrency}
+          currency={shouldReopenPaymentSelector ? (selectedCurrencyFromSelector || fromCurrency) : fromCurrency}
+          defaultTab={cameFromOtherTab ? "external" : undefined}
           mode={newCustomerMode ? 'new-customer' : 'standard'}
           amount={parseFloat(fromAmount) || 0}
           onSelect={(methodId) => {
@@ -1942,12 +2042,18 @@ export function CalculatorReviewView({
               console.log('Set hasManualSelection=true, showPaymentMethod=true');
             }
             setShowPaymentMethodSelector(false);
+            setCameFromOtherTab(false);
           }}
           onCurrencyChange={(newCurrency) => {
             console.log('Currency change in new customer mode:', newCurrency);
             onFromCurrencyChange(newCurrency);
           }}
-          onClose={() => setShowPaymentMethodSelector(false)}
+          onClose={() => { setShowPaymentMethodSelector(false); setCameFromOtherTab(false); }}
+          onOtherCurrencyClick={() => {
+            setShowPaymentMethodSelector(false);
+            setCameFromOtherTab(true);
+            onOtherCurrencyClick?.('from');
+          }}
         />
       )}
 
@@ -2008,7 +2114,7 @@ export function CalculatorReviewView({
               {recipient.bankName && (
                 <div className="flex justify-between py-3">
                   <span className="text-sm text-wise-content-secondary">Bank</span>
-                  <span className="text-sm font-semibold text-wise-content-primary">{recipient.bankName}</span>
+                  <span className="text-sm font-semibold text-wise-content-primary">{getFullBankName(recipient.bankName)}</span>
                 </div>
               )}
 
@@ -2059,7 +2165,7 @@ export function CalculatorReviewView({
                         height={24}
                       />
                     </div>
-                    <span className="font-semibold text-wise-content-primary">{toCurrency}</span>
+                    <span className="font-semibold text-wise-content-secondary">{toCurrency}</span>
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                       <path d="M6 9l6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
                     </svg>

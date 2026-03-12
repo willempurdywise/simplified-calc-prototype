@@ -192,7 +192,7 @@ export const CountrySelectorView: React.FC<CountrySelectorViewProps> = ({
           {/* Wise Recipient Banner */}
           <div className="mb-4">
             <button
-              className="w-full flex items-center gap-4 p-4 rounded-xl border-[1.5px] border-wise-border-neutral border-dashed hover:border-solid transition-all"
+              className="w-full flex items-center gap-4 p-4 rounded-xl border-[1.5px] border-wise-border-neutral border-dashed transition-all"
               style={{ backgroundColor: 'rgba(22, 51, 0, 0.04)' }}
               onClick={() => console.log('Wise recipient clicked')}
             >

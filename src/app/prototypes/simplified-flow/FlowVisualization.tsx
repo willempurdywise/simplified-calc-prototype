@@ -477,11 +477,21 @@ export function FlowVisualization({
                 </div>
 
                 {/* Live Component in Phone Frame - Scaled to 56% - Clickable */}
-                <button
+                <div
                   onClick={() => {
                     if (onNavigateToStep && step.stepId) {
                       onNavigateToStep(step.stepId, isNewCustomer);
                       onClose();
+                    }
+                  }}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      if (onNavigateToStep && step.stepId) {
+                        onNavigateToStep(step.stepId, isNewCustomer);
+                        onClose();
+                      }
                     }
                   }}
                   className="flex items-start justify-center cursor-pointer hover:opacity-80 transition-opacity"
@@ -497,7 +507,7 @@ export function FlowVisualization({
                       </div>
                     </div>
                   </div>
-                </button>
+                </div>
               </div>
             );
           })}

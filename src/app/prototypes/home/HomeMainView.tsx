@@ -7,6 +7,7 @@ import PurposeCard from '../../components/PurposeCard';
 import AccountCarousel from './AccountCarousel';
 import { metaResearchService } from '../../utils/metaResearchService';
 import { CountrySelectorView } from '../../components/CountrySelectorView';
+import YoungExplorerCard from '../../components/YoungExplorerCard';
 
 interface HomeMainViewProps {
   onShowTransactions?: () => void;
@@ -308,7 +309,7 @@ export const HomeMainView = React.memo(function HomeMainView({
             </div>
           </div>
 
-          <div className="flex gap-3 mb-6">
+          <div className="flex gap-2 mb-6">
             <Button variant="primary" size="small" onClick={handleSend}>
               Send
             </Button>
@@ -321,24 +322,46 @@ export const HomeMainView = React.memo(function HomeMainView({
           </div>
 
           {isNewUser ? (
-            // Purpose cards for new users
-            <div className="space-y-3 pb-8">
-              <PurposeCard
-                icon={<Globe className="h-6 w-6 text-wise-interactive-primary" />}
-                text="Add a currency to your account"
-                onClick={() => console.log('Add currency clicked')}
-              />
-              <PurposeCard
-                icon={<CreditCard className="h-6 w-6 text-wise-interactive-primary" />}
-                text="Spend and withdraw abroad"
-                onClick={() => console.log('Spend abroad clicked')}
-              />
-              <PurposeCard
-                icon={<Landmark className="h-6 w-6 text-wise-interactive-primary" />}
-                text="Get account details to get paid"
-                onClick={() => console.log('Get account details clicked')}
-              />
-            </div>
+            <>
+              {/* Purpose cards for new users */}
+              <div className="space-y-3">
+                <PurposeCard
+                  icon={<Globe className="h-6 w-6 text-wise-interactive-primary" />}
+                  text="Add a currency to your account"
+                  onClick={() => console.log('Add currency clicked')}
+                />
+                <PurposeCard
+                  icon={<CreditCard className="h-6 w-6 text-wise-interactive-primary" />}
+                  text="Spend and withdraw abroad"
+                  onClick={() => console.log('Spend abroad clicked')}
+                />
+                <PurposeCard
+                  icon={<Landmark className="h-6 w-6 text-wise-interactive-primary" />}
+                  text="Get account details to get paid"
+                  onClick={() => console.log('Get account details clicked')}
+                />
+              </div>
+
+              {/* Explore section */}
+              <div className="pb-8 pt-4">
+                <h2
+                  className="text-wise-content-primary font-semibold mb-4"
+                  style={{
+                    fontSize: '26px',
+                    lineHeight: '26px',
+                    letterSpacing: '-0.021em',
+                    fontFamily: 'Inter, sans-serif',
+                    textTransform: 'none'
+                  }}
+                >
+                  Explore
+                </h2>
+                <YoungExplorerCard
+                  onDismiss={() => console.log('Young Explorer card dismissed')}
+                  onGetCard={() => console.log('Get a card clicked')}
+                />
+              </div>
+            </>
           ) : (
             // Account carousel for existing users
             <AccountCarousel

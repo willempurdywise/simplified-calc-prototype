@@ -16,7 +16,7 @@ export default function PurposeCard({
   return (
     <button
       onClick={onClick}
-      className={`w-full flex items-center gap-4 px-4 py-4 bg-[rgba(22,51,0,0.02)] border-[1.5px] border-wise-border-neutral border-dashed rounded-2xl transition-all hover:bg-wise-background-neutral hover:border-solid ${className}`}
+      className={`w-full flex items-center gap-4 px-4 py-4 bg-[rgba(22,51,0,0.02)] border-[1.5px] border-wise-border-neutral border-dashed rounded-2xl transition-all hover:bg-wise-background-neutral ${className}`}
     >
       <div className="flex-shrink-0 w-12 h-12 rounded-full bg-[rgba(22,51,0,0.08)] flex items-center justify-center">
         {icon}

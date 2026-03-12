@@ -13,6 +13,7 @@ import { RecipientProfile, getRecipientCurrency } from '@/app/utils/recipientDat
 import { getBestPaymentMethodForRecipient } from '@/app/utils/paymentMethodData';
 import { CountrySelectorView } from '@/app/components/CountrySelectorView';
 import { AddRecipientView } from './AddRecipientView';
+import { CurrencySelector } from '@/app/components/CurrencySelector';
 import { RecipientTypeView } from './RecipientTypeView';
 import { RecipientDetailsView } from './RecipientDetailsView';
 import { PageSheet } from '@/app/components/PageSheet';
@@ -37,14 +38,18 @@ function SendFlowContent() {
   const [showFlowVisualization, setShowFlowVisualization] = useState(false);
   const [referenceText, setReferenceText] = useState('');
   const [referenceText2, setReferenceText2] = useState('');
-  const [newCustomerMode, setNewCustomerMode] = useState(false);
+  const [newCustomerMode, setNewCustomerMode] = useState(urlStartAt === 'home');
   const [addRecipientStep, setAddRecipientStep] = useState<AddRecipientStep>(null);
   const [addRecipientDirection, setAddRecipientDirection] = useState<'forward' | 'backward'>('forward');
   const [skipTooltips, setSkipTooltips] = useState(false);
   const [showTooltipToggleNotification, setShowTooltipToggleNotification] = useState(false);
   const [tooltipToggleMessage, setTooltipToggleMessage] = useState('');
 
+  const [showCurrencySelectorOverlay, setShowCurrencySelectorOverlay] = useState(false);
+  const [currencySelectorContext, setCurrencySelectorContext] = useState<'from' | 'to'>('to');
   const [showCountrySelectorOverlay, setShowCountrySelectorOverlay] = useState(false);
+  const [tempSelectedCurrency, setTempSelectedCurrency] = useState<string>(fromCurrency);
+  const [shouldReopenPaymentSelector, setShouldReopenPaymentSelector] = useState(false);
   const handleStartSend = () => {
     setDirection('forward');
     setCurrentStep('recipient');
@@ -221,8 +226,8 @@ function SendFlowContent() {
 
   return (
     <>
-      <div className="min-h-screen bg-gray-100 flex items-center justify-center p-4">
-        <div className="relative w-full max-w-md mx-auto" style={{ aspectRatio: '9/19.5', maxHeight: '90vh' }}>
+      <div className="min-h-screen bg-[#ECEFEB] flex items-center justify-center p-4">
+        <div className="relative w-full max-w-[390px] mx-auto" style={{ aspectRatio: '9/19.5', maxHeight: '90vh' }}>
           <div className="absolute inset-0 bg-black rounded-[3rem] shadow-2xl overflow-hidden">
             <div className="absolute inset-2 bg-white rounded-[2.5rem] overflow-hidden">
               <AnimatePresence mode="wait" initial={false} custom={direction}>
@@ -275,14 +280,23 @@ function SendFlowContent() {
                     onReferenceTextChange={setReferenceText}
                     onReferenceText2Change={setReferenceText2}
                     onContinue={handleCalculatorComplete}
-                    onSelectRecipientCurrency={() => {
-                      setShowCountrySelectorOverlay(true);
+                    onSelectRecipientCurrency={(context) => {
+                      setCurrencySelectorContext(context);
+                      setShowCurrencySelectorOverlay(true);
+                    }}
+                    onOtherCurrencyClick={() => {
+                      setShowCurrencySelectorOverlay(true);
+                      setShouldReopenPaymentSelector(true);
+                      setCurrencySelectorContext('from');
                     }}
                     onAddRecipient={handleAddRecipient}
                     onBack={handleBack}
                     newCustomerMode={newCustomerMode}
                     initialShowKeyboard={true}
                     skipTooltips={skipTooltips}
+                    selectedCurrencyFromSelector={tempSelectedCurrency}
+                    shouldReopenPaymentSelector={shouldReopenPaymentSelector}
+                    onPaymentSelectorReopened={() => setShouldReopenPaymentSelector(false)}
                   />
                 )}
                 {currentStep === 'review' && (
@@ -352,6 +366,28 @@ function SendFlowContent() {
                         setPreviousStep('country-selector');
                         setCurrentStep('home');
                       }
+                    }}
+                  />
+                )}
+              </AnimatePresence>
+
+              {/* Currency Selector Overlay - For new customers and existing customer "Other" */}
+              <AnimatePresence>
+                {showCurrencySelectorOverlay && (
+                  <CurrencySelector
+                    animationDirection="up"
+                      onCurrencySelect={(currency) => {
+                      console.log('Selected currency:', currency, 'context:', currencySelectorContext);
+                      if (currencySelectorContext === 'from') {
+                        setFromCurrency(currency.code);
+                        setTempSelectedCurrency(currency.code);
+                      } else {
+                        setToCurrency(currency.code);
+                      }
+                      setShowCurrencySelectorOverlay(false);
+                    }}
+                    onClose={() => {
+                      setShowCurrencySelectorOverlay(false);
                     }}
                   />
                 )}
@@ -454,7 +490,7 @@ function SendFlowContent() {
 
 export default function SendFlowPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-gray-100 flex items-center justify-center"><div>Loading...</div></div>}>
+    <Suspense fallback={<div className="min-h-screen bg-[#ECEFEB] flex items-center justify-center"><div>Loading...</div></div>}>
       <SendFlowContent />
     </Suspense>
   );
