@@ -14,14 +14,14 @@ interface LaunchpadViewProps {
 export function LaunchpadView({ onStartSend, direction = 'forward', onSwitchToNewCustomer }: LaunchpadViewProps) {
   return (
     <motion.div
-      className="h-full bg-wise-background-screen flex flex-col overflow-y-auto absolute inset-0"
+      className="h-full bg-wise-background-screen flex flex-col overflow-hidden absolute inset-0"
       initial={{ opacity: 1 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 1 }}
       transition={{ duration: 0.15 }}
     >
       {/* Header */}
-      <div className="px-4 py-4 flex justify-between items-center">
+      <div className="px-4 py-4 flex justify-between items-center flex-shrink-0">
         <div className="flex items-center">
           <Button variant="neutral-grey" size="medium" iconOnly>
             <UserRound className="h-5 w-5" />
@@ -39,7 +39,7 @@ export function LaunchpadView({ onStartSend, direction = 'forward', onSwitchToNe
       </div>
 
       {/* Main Content */}
-      <div className="flex-1 px-4 py-2">
+      <div className="flex-1 px-4 py-2 overflow-y-auto">
         {/* Balance Section */}
         <div className="mb-6">
           <h6 className="text-base font-normal text-wise-content-tertiary text-left">Total balance</h6>

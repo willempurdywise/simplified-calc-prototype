@@ -260,13 +260,13 @@ export const HomeMainView = React.memo(function HomeMainView({
     <>
     <motion.div
       key="home-main"
-      className="h-full bg-wise-background-screen flex flex-col pb-20"
+      className="h-full bg-wise-background-screen flex flex-col overflow-hidden"
       variants={slideVariants}
       initial={getInitialVariant()}
       animate="visible"
       exit={getExitVariant()}
     >
-      <div className="px-4 py-4 flex justify-between items-center">
+      <div className="px-4 py-4 flex justify-between items-center flex-shrink-0">
         <div className="flex items-center">
           <Button
             variant="neutral-grey"
