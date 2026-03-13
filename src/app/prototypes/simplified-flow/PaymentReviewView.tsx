@@ -20,6 +20,8 @@ interface PaymentReviewViewProps {
   onBack: () => void;
   onConfirm: () => void;
   isConfirming?: boolean;
+  hidePayingWith?: boolean;
+  confirmButtonText?: string;
 }
 
 export function PaymentReviewView({
@@ -34,7 +36,9 @@ export function PaymentReviewView({
   direction,
   onBack,
   onConfirm,
-  isConfirming = false
+  isConfirming = false,
+  hidePayingWith = false,
+  confirmButtonText = 'Send now'
 }: PaymentReviewViewProps) {
   const springTransition = {
     type: "spring" as const,
@@ -233,14 +237,16 @@ export function PaymentReviewView({
           </div>
 
           {/* Paying with */}
-          <div className="flex items-center justify-between">
-            <p className="text-sm text-wise-content-secondary leading-[1.55] tracking-[-0.084px]">
-              Paying with
-            </p>
-            <p className="text-sm font-semibold text-wise-content-primary leading-[1.55] tracking-[-0.084px]">
-              {paymentMethodName} / {fromCurrency}
-            </p>
-          </div>
+          {!hidePayingWith && (
+            <div className="flex items-center justify-between">
+              <p className="text-sm text-wise-content-secondary leading-[1.55] tracking-[-0.084px]">
+                Paying with
+              </p>
+              <p className="text-sm font-semibold text-wise-content-primary leading-[1.55] tracking-[-0.084px]">
+                {paymentMethodName} / {fromCurrency}
+              </p>
+            </div>
+          )}
 
           {/* Divider */}
           <div className="h-[1px] bg-wise-border-neutral" />
@@ -273,7 +279,7 @@ export function PaymentReviewView({
                 <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
               </svg>
             ) : (
-              'Send now'
+              confirmButtonText
             )}
           </div>
         </Button>

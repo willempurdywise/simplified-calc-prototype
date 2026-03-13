@@ -45,7 +45,7 @@ export function LaunchpadView({ onStartSend, direction = 'forward', onSwitchToNe
           <h6 className="text-base font-normal text-wise-content-tertiary text-left">Total balance</h6>
           <div className="flex items-center gap-3 mt-2">
             <h3 className="text-wise-content-primary font-semibold" style={{ fontSize: '1.75rem', lineHeight: '1.75rem' }}>
-              18,452.92 USD
+              13,893.86 GBP
             </h3>
             <Button variant="neutral-grey" size="medium" iconOnly>
               <ChartColumnIncreasing className="h-5 w-5" />
@@ -298,13 +298,11 @@ export function LaunchpadView({ onStartSend, direction = 'forward', onSwitchToNe
         </div>
 
         {/* Switch to New Customer Button */}
-        {onSwitchToNewCustomer && (
-          <div className="py-4 pb-10 flex justify-center">
-            <Button variant="secondary-neutral" size="medium" onClick={onSwitchToNewCustomer} className="bg-wise-background-neutral">
-              Switch to new customer
-            </Button>
-          </div>
-        )}
+        <div className="pt-4 pb-6 flex justify-center">
+          <Button variant="secondary-neutral" size="medium" onClick={onSwitchToNewCustomer || (() => console.log('clicked'))} className="bg-wise-background-neutral">
+            Switch to new customer
+          </Button>
+        </div>
       </div>
 
       <Footer

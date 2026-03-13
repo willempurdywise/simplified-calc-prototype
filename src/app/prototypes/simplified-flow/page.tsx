@@ -53,6 +53,7 @@ function SendFlowContent() {
   const [shouldReopenPaymentSelector, setShouldReopenPaymentSelector] = useState(false);
   const [totalFees, setTotalFees] = useState<number>(0);
   const [isConfirmingPayment, setIsConfirmingPayment] = useState(false);
+  const [isNewCustomerReview, setIsNewCustomerReview] = useState(false);
 
   const handleStartSend = () => {
     setDirection('forward');
@@ -127,7 +128,11 @@ function SendFlowContent() {
   };
 
   const handleRecipientDetailsSave = () => {
+    setAddRecipientDirection('forward'); // Modal exits down
     setAddRecipientStep(null);
+    setIsNewCustomerReview(true);
+    setDirection('forward');
+    setCurrentStep('review');
   };
 
   const handleCalculatorComplete = (quote: any) => {
@@ -135,6 +140,7 @@ function SendFlowContent() {
     if (quote && quote.fee) {
       setTotalFees(quote.fee);
     }
+    setIsNewCustomerReview(false); // Existing customer review - show "Paying with" and "Send now"
     setDirection('forward');
     setCurrentStep('review');
   };
@@ -150,6 +156,15 @@ function SendFlowContent() {
   };
 
   const handleBack = () => {
+    // If coming from new customer review after adding recipient details, go back to calculator
+    if (currentStep === 'review' && isNewCustomerReview) {
+      setDirection('backward');
+      setPreviousStep('review');
+      setCurrentStep('calculator');
+      setIsNewCustomerReview(false);
+      return;
+    }
+
     const stepOrder: SendFlowStep[] = newCustomerMode ? ['home', 'calculator', 'review', 'success'] : ['launchpad', 'recipient', 'calculator', 'review', 'success'];
     const currentIndex = stepOrder.indexOf(currentStep);
     if (currentIndex > 0) {
@@ -167,7 +182,7 @@ function SendFlowContent() {
         setToCurrency('USD');
         setSelectedPaymentMethodId('wise-main-gbp');
       }
-      
+
       // Reset calculator state when going back to home (new customer)
       if (newPreviousStep === 'home') {
         setSelectedRecipient(null);
@@ -347,6 +362,8 @@ function SendFlowContent() {
                     onBack={handleBack}
                     onConfirm={handleConfirmPayment}
                     isConfirming={isConfirmingPayment}
+                    hidePayingWith={isNewCustomerReview}
+                    confirmButtonText={isNewCustomerReview ? 'Continue to payment method' : 'Send now'}
                   />
                 )}
                 {currentStep === 'success' && (

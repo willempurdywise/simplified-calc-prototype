@@ -38,8 +38,13 @@ export function RecipientDetailsView({
       x: "-100%",
       transition: springTransition
     },
+    hiddenDown: {
+      y: "100%",
+      transition: springTransition
+    },
     visible: {
       x: 0,
+      y: 0,
       transition: springTransition
     },
     exitRight: {
@@ -49,6 +54,10 @@ export function RecipientDetailsView({
     exitLeft: {
       x: "-100%",
       transition: springTransition
+    },
+    exitDown: {
+      y: "100%",
+      transition: springTransition
     }
   };
 
@@ -57,7 +66,7 @@ export function RecipientDetailsView({
   };
 
   const getExitVariant = () => {
-    return direction === 'forward' ? 'exitRight' : 'exitLeft';
+    return direction === 'forward' ? 'exitDown' : 'exitLeft';
   };
 
   const isFormComplete = fullName.trim() !== '' && sortCode.trim() !== '' && accountNumber.trim() !== '';
@@ -82,7 +91,7 @@ export function RecipientDetailsView({
     <motion.div
       key="recipient-details"
       className="absolute left-0 right-0 bottom-0 bg-wise-background-screen flex flex-col z-50"
-      style={{ top: '44px', borderTopLeftRadius: '2.5rem', borderTopRightRadius: '2.5rem', zIndex: 52 }}
+      style={{ top: 0, borderTopLeftRadius: '2.5rem', borderTopRightRadius: '2.5rem', zIndex: 102 }}
       variants={slideVariants}
       initial={getInitialVariant()}
       animate="visible"

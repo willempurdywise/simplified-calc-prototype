@@ -214,9 +214,17 @@ export function CalculatorReviewView({
     : (selectedPaymentMethod?.truncatedDisplay || 'Select method');
 
   const exchangeRate = quote?.rate || 1.3594;
-  const fee = newCustomerMode && selectedNewCustomerMethod && parseFloat(fromAmount) > 0 && amount > 0
-    ? calculateNewCustomerFee(amount, selectedNewCustomerMethod.feePercent)
-    : (quote?.fee || 1.44);
+
+  // Calculate fee - 0 for same-currency transfers to Wise recipients
+  let fee: number;
+  if (isSameCurrency && recipient && isWiseRecipient(recipient)) {
+    fee = 0;
+  } else if (newCustomerMode && selectedNewCustomerMethod && parseFloat(fromAmount) > 0 && amount > 0) {
+    fee = calculateNewCustomerFee(amount, selectedNewCustomerMethod.feePercent);
+  } else {
+    fee = quote?.fee || 1.44;
+  }
+
   const estimatedDelivery = newCustomerMode && selectedNewCustomerMethod && parseFloat(fromAmount) > 0
     ? formatDeliveryTime(selectedNewCustomerMethod.deliveryTime)
     : (quote?.deliveryEstimate || 'in 10 hours');
@@ -1045,7 +1053,7 @@ export function CalculatorReviewView({
                   paddingRight: '8px',
                   paddingTop: '7px',
                   paddingBottom: '7px',
-                  borderColor: isPaymentMethodLoading ? 'transparent' : undefined,
+                  borderColor: isPaymentMethodLoading ? 'transparent' : 'var(--border-secondary, rgba(14, 15, 12, 0.12))',
                   backgroundImage: isPaymentMethodLoading
                     ? 'linear-gradient(white, white), linear-gradient(90deg, rgba(229,231,235,0.3) 0%, rgba(229,231,235,0.3) 40%, rgba(255,255,255,0.9) 50%, rgba(229,231,235,0.3) 60%, rgba(229,231,235,0.3) 100%)'
                     : undefined,
@@ -1543,10 +1551,10 @@ export function CalculatorReviewView({
                 onClick={() => setShowFeesModal(true)}
                 className="w-full flex items-center justify-between py-4"
               >
-                <p className="text-sm font-semibold" style={{ color: '#454745' }}>Fees included</p>
+                <p className="text-sm font-semibold" style={{ color: '#454745' }}>Total fees</p>
                 <div className="flex items-center" style={{ gap: '4px' }}>
-                  <span className="text-sm font-semibold" style={{ color: '#163300' }}>{fee.toFixed(2)} {fromCurrency}</span>
-                  <ChevronRight className="h-5 w-5" style={{ color: '#163300' }} />
+                  <span className="text-sm font-semibold" style={{ color: '#163300' }}>{fee === 0 ? 'No fees' : `${fee.toFixed(2)} ${fromCurrency}`}</span>
+                  {fee > 0 && <ChevronRight className="h-5 w-5" style={{ color: '#163300' }} />}
                 </div>
               </button>
 
@@ -2035,7 +2043,15 @@ export function CalculatorReviewView({
           <Button
             variant="primary"
             size="large"
-            onClick={() => newCustomerMode && onAddRecipient ? onAddRecipient() : onContinue(quote)}
+            onClick={() => {
+              if (newCustomerMode && onAddRecipient) {
+                onAddRecipient();
+              } else {
+                // Update quote with the calculated fee before passing
+                const updatedQuote = quote ? { ...quote, fee } : null;
+                onContinue(updatedQuote);
+              }
+            }}
             disabled={!hasValidAmount}
             className="w-full"
           >

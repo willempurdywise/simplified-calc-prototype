@@ -41,17 +41,6 @@ export interface PaymentMethodOption {
 export const WISE_PAYMENT_METHODS: PaymentMethodOption[] = [
   // Main account balances
   {
-    id: 'wise-main-usd',
-    paymentMethodName: 'Main account',
-    bankName: 'USD',
-    truncatedDisplay: 'Wise Main',
-    type: 'wise',
-    currencies: ['USD'],
-    icon: 'wise',
-    accountName: 'Main account',
-    balance: '1,000.38 USD'
-  },
-  {
     id: 'wise-main-gbp',
     paymentMethodName: 'Main account',
     bankName: 'GBP',
@@ -61,6 +50,17 @@ export const WISE_PAYMENT_METHODS: PaymentMethodOption[] = [
     icon: 'wise',
     accountName: 'Main account',
     balance: '600.00 GBP'
+  },
+  {
+    id: 'wise-main-usd',
+    paymentMethodName: 'Main account',
+    bankName: 'USD',
+    truncatedDisplay: 'Wise Main',
+    type: 'wise',
+    currencies: ['USD'],
+    icon: 'wise',
+    accountName: 'Main account',
+    balance: '1,000.38 USD'
   },
   {
     id: 'wise-main-eur',

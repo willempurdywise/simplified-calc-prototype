@@ -10,38 +10,20 @@ interface PageSheetProps {
 }
 
 export function PageSheet({ isOpen, onClose, children, level = 0 }: PageSheetProps) {
-  const [isVisible, setIsVisible] = useState(false);
-  const [isAnimating, setIsAnimating] = useState(false);
+  if (!isOpen) return null;
 
-  useEffect(() => {
-    if (isOpen) {
-      setIsVisible(true);
-      // Trigger animation after paint
-      requestAnimationFrame(() => {
-        setIsAnimating(true);
-      });
-    } else {
-      setIsAnimating(false);
-      // Wait for animation to finish before hiding
-      const timer = setTimeout(() => setIsVisible(false), 300);
-      return () => clearTimeout(timer);
-    }
-  }, [isOpen]);
-
-  if (!isVisible) return null;
-
-  const zIndex = 50 + level;
-  const translateX = isAnimating ? 0 : 100;
+  const zIndex = 100 + level;
 
   return (
     <div
-      className="absolute left-0 right-0 bottom-0 bg-wise-background-screen flex flex-col transition-transform duration-300 ease-out"
       style={{
-        top: '44px',
-        borderTopLeftRadius: '2.5rem',
-        borderTopRightRadius: '2.5rem',
+        position: 'absolute',
+        left: 0,
+        right: 0,
+        bottom: 0,
+        top: 0,
         zIndex,
-        transform: `translateX(${translateX}%)`,
+        pointerEvents: 'auto',
       }}
     >
       {children}
