@@ -1,7 +1,8 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { UserRound, Eye, ChartColumnIncreasing } from 'lucide-react';
+import { UserRound, Eye, ChartColumnIncreasing, Home, CreditCard, Users, Repeat } from 'lucide-react';
 import Button from '@/app/components/Button';
+import Footer from '@/app/components/Footer';
 import Image from 'next/image';
 
 interface LaunchpadViewProps {
@@ -298,13 +299,47 @@ export function LaunchpadView({ onStartSend, direction = 'forward', onSwitchToNe
 
         {/* Switch to New Customer Button */}
         {onSwitchToNewCustomer && (
-          <div className="py-4 flex justify-center">
+          <div className="py-4 pb-10 flex justify-center">
             <Button variant="secondary-neutral" size="medium" onClick={onSwitchToNewCustomer} className="bg-wise-background-neutral">
               Switch to new customer
             </Button>
           </div>
         )}
       </div>
+
+      <Footer
+        buttons={[
+          {
+            id: 'home',
+            icon: <Home className="h-6 w-6" />,
+            label: 'Home',
+            children: 'Home',
+            isActive: true
+          },
+          {
+            id: 'card',
+            icon: <CreditCard className="h-6 w-6" />,
+            label: 'Card',
+            children: 'Card',
+            isActive: false
+          },
+          {
+            id: 'recipients',
+            icon: <Users className="h-6 w-6" />,
+            label: 'Recipients',
+            children: 'Recipients',
+            isActive: false
+          },
+          {
+            id: 'payments',
+            icon: <Repeat className="h-6 w-6" />,
+            label: 'Payments',
+            children: 'Payments',
+            isActive: false
+          }
+        ]}
+        layout="navigation"
+      />
     </motion.div>
   );
 }
