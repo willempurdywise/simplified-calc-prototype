@@ -63,6 +63,7 @@ const config: Config = {
           },
           border: {
             neutral: 'rgba(14, 15, 12, 0.12)',
+            secondary: 'rgba(14, 15, 12, 0.12)',
             overlay: '#0E0F0C',
           },
           base: {

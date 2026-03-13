@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ArrowLeft, Lock, ChevronRight, X, Landmark, Building2, CreditCard } from 'lucide-react';
 import Button from '@/app/components/Button';
-import { RecipientProfile } from '@/app/utils/recipientData';
+import { RecipientProfile, isWiseRecipient } from '@/app/utils/recipientData';
 import Image from 'next/image';
 import { createQuote, WiseQuote, formatAmount } from '@/app/utils/wiseApiService';
 import { PaymentMethodSelector } from '@/app/components/PaymentMethodSelector';
@@ -93,6 +93,9 @@ export function CalculatorReviewView({
   const [showExistingCustomerTooltip, setShowExistingCustomerTooltip] = useState(false);
   const [hasSeenExistingCustomerTooltip, setHasSeenExistingCustomerTooltip] = useState(false);
   const paymentMethodRef = useRef<HTMLButtonElement>(null);
+  const fromInputRef = useRef<HTMLDivElement>(null);
+  const toInputRef = useRef<HTMLDivElement>(null);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
   // Use external state if provided, otherwise use internal state
   const [internalReferenceText, setInternalReferenceText] = useState('');
   const [internalReferenceText2, setInternalReferenceText2] = useState('');
@@ -284,6 +287,32 @@ export function CalculatorReviewView({
       return () => clearTimeout(timer);
     }
   }, [newCustomerMode, showPaymentMethod, hasSeenExistingCustomerTooltip, skipTooltips]);
+
+  // Scroll focused input into view when keyboard opens
+  useEffect(() => {
+    if (showKeyboard && scrollContainerRef.current) {
+      const timer = setTimeout(() => {
+        const inputRef = focusedInput === 'from' ? fromInputRef : toInputRef;
+        const container = scrollContainerRef.current;
+
+        if (inputRef.current && container) {
+          const inputRect = inputRef.current.getBoundingClientRect();
+          const containerRect = container.getBoundingClientRect();
+
+          // Calculate how much to scroll to center the input in the visible area
+          const inputRelativeTop = inputRect.top - containerRect.top;
+          const currentScroll = container.scrollTop;
+          const targetScroll = currentScroll + inputRelativeTop - (containerRect.height / 2) + (inputRect.height / 2);
+
+          container.scrollTo({
+            top: targetScroll,
+            behavior: 'smooth'
+          });
+        }
+      }, 150); // Small delay to ensure keyboard animation has started
+      return () => clearTimeout(timer);
+    }
+  }, [showKeyboard, focusedInput]);
 
   // Reopen payment selector after currency selection from "Other"
   useEffect(() => {
@@ -977,11 +1006,6 @@ export function CalculatorReviewView({
         </Button>
       </div>
 
-      {/* Header Border */}
-      <div className="px-4">
-        <div className="border-b border-wise-border-neutral" />
-      </div>
-
       {/* Amount Display - Always Visible */}
       <div className="px-4 pt-6 pb-4 flex-shrink-0 z-10">
         {/* You Send - Label and Payment Method (always visible) */}
@@ -1004,11 +1028,13 @@ export function CalculatorReviewView({
                     setShowPaymentMethodSelector(true);
                   }
                 }}
-                className="flex items-center gap-1 pl-1 pr-2 py-1 rounded-full flex-shrink-0 hover:bg-wise-background-neutral transition-colors relative"
+                className="flex items-center gap-1 rounded-full flex-shrink-0 hover:bg-wise-background-neutral transition-colors relative border border-wise-border-secondary"
                 style={{
-                  border: isPaymentMethodLoading
-                    ? '1px solid transparent'
-                    : '1px solid rgb(229, 231, 235)',
+                  paddingLeft: '7px',
+                  paddingRight: '8px',
+                  paddingTop: '7px',
+                  paddingBottom: '7px',
+                  borderColor: isPaymentMethodLoading ? 'transparent' : undefined,
                   backgroundImage: isPaymentMethodLoading
                     ? 'linear-gradient(white, white), linear-gradient(90deg, rgba(229,231,235,0.3) 0%, rgba(229,231,235,0.3) 40%, rgba(255,255,255,0.9) 50%, rgba(229,231,235,0.3) 60%, rgba(229,231,235,0.3) 100%)'
                     : undefined,
@@ -1052,7 +1078,7 @@ export function CalculatorReviewView({
                           </div>
                         </div>
                         <span className="text-sm font-semibold text-wise-content-primary">{selectedPaymentMethod.accountName || paymentMethodName}</span>
-                        <span className="text-wise-content-tertiary text-[3px] leading-none mx-0">•</span>
+                        <div className="w-[2px] h-[2px] rounded-full bg-wise-content-secondary flex-shrink-0" style={{ opacity: 0.6 }}></div>
                         <span className="text-sm font-semibold text-wise-content-secondary">{fromCurrency}</span>
                       </>
                     ) : (
@@ -1106,7 +1132,7 @@ export function CalculatorReviewView({
                           </div>
                         </div>
                         <span className="text-sm font-semibold text-wise-content-primary">{paymentMethodName}</span>
-                        <span className="text-wise-content-tertiary text-[3px] leading-none mx-0">•</span>
+                        <div className="w-[2px] h-[2px] rounded-full bg-wise-content-secondary flex-shrink-0" style={{ opacity: 0.6 }}></div>
                         <span className="text-sm font-semibold text-wise-content-secondary">{fromCurrency}</span>
                       </>
                     )}
@@ -1126,7 +1152,6 @@ export function CalculatorReviewView({
                     </div>
                     {/* Skeleton account name bar */}
                     <div className="h-3 bg-wise-background-neutral animate-pulse rounded" style={{ width: '96px' }}></div>
-                    <span className="text-wise-content-tertiary text-[3px] leading-none mx-0">•</span>
                     {/* Skeleton currency label */}
                     <div className="h-3 bg-wise-background-neutral animate-pulse rounded" style={{ width: '28px' }}></div>
                   </>
@@ -1153,7 +1178,7 @@ export function CalculatorReviewView({
                           </div>
                         </div>
                         <span className="text-sm font-semibold text-wise-content-primary">{paymentMethodName}</span>
-                        <span className="text-wise-content-tertiary text-[3px] leading-none mx-0">•</span>
+                        <div className="w-[2px] h-[2px] rounded-full bg-wise-content-secondary flex-shrink-0" style={{ opacity: 0.6 }}></div>
                         <span className="text-sm font-semibold text-wise-content-secondary">{fromCurrency}</span>
                       </>
                     ) : (
@@ -1178,7 +1203,7 @@ export function CalculatorReviewView({
           </div>
 
           {/* Available balance / Payment switch notification - Moved here between From row and input */}
-          <div className="relative mt-2" style={{ minHeight: (showPaymentSwitchNotification && !isSameCurrency) || (showKeyboard && selectedPaymentMethod?.type === 'wise' && !isSameCurrency && WISE_BALANCES[fromCurrency] !== undefined) ? '28px' : '0px' }}>
+          <div className="relative" style={{ minHeight: (showPaymentSwitchNotification && !isSameCurrency) || (showKeyboard && selectedPaymentMethod?.type === 'wise' && !isSameCurrency && WISE_BALANCES[fromCurrency] !== undefined) ? '28px' : '0px' }}>
             <AnimatePresence>
               {/* Show available balance when using Wise balance (and no active notification) - only for cross-currency */}
               {showKeyboard &&
@@ -1239,10 +1264,10 @@ export function CalculatorReviewView({
                 initial={{ opacity: 1, height: 'auto' }}
                 exit={{ opacity: 0, height: 0 }}
                 transition={{ duration: 0.3, ease: [0.4, 0, 0.2, 1] }}
-                className="flex items-center gap-4 mt-1 overflow-hidden"
+                className="flex items-center gap-4 overflow-hidden"
               >
                 <label className="text-sm text-wise-content-tertiary whitespace-nowrap invisible">From</label>
-                <div className="flex items-center gap-2 flex-1 justify-end">
+                <div className="flex items-center gap-2 flex-1 justify-end" ref={fromInputRef}>
                   <button
                     onClick={() => {
                       if (!showKeyboard) {
@@ -1281,7 +1306,7 @@ export function CalculatorReviewView({
         </div>
 
         {/* Divider - Always visible between From and To/To */}
-        <div className="border-t border-dashed border-wise-border-neutral my-6" />
+        {/* <div className="border-t border-dashed border-wise-border-neutral my-6" /> */}
 
         {/* To section - Only show if recipient exists */}
         {(recipient !== null || newCustomerMode) && (
@@ -1296,7 +1321,13 @@ export function CalculatorReviewView({
                     console.log('To pill clicked', { newCustomerMode, recipient, hasCallback: !!onSelectRecipientCurrency });
                     return newCustomerMode && !recipient ? onSelectRecipientCurrency?.('to') : setShowRecipientDetailsModal(true);
                   }}
-                  className={`flex items-center gap-1 pr-2 py-1 border border-wise-border-neutral rounded-full flex-shrink-0 hover:bg-wise-background-neutral transition-colors pl-1`}>
+                  className={`flex items-center gap-1 border border-wise-border-secondary rounded-full flex-shrink-0 hover:bg-wise-background-neutral transition-colors`}
+                  style={{
+                    paddingLeft: '7px',
+                    paddingRight: '8px',
+                    paddingTop: '7px',
+                    paddingBottom: '7px',
+                  }}>
                   {newCustomerMode && !recipient ? (
                     // New customer empty state: Show only currency avatar
                     <div className="w-6 h-6 rounded-full overflow-hidden" style={{ boxShadow: '0 0 0 2px white' }}>
@@ -1351,11 +1382,13 @@ export function CalculatorReviewView({
                   {recipient?.name && (
                     <>
                       <span className="text-sm font-semibold text-wise-content-primary">{truncateName(recipient.name)}</span>
-                      <span className="text-wise-content-tertiary text-[3px] leading-none mx-0">•</span>
+                      <div className="w-[2px] h-[2px] rounded-full bg-wise-content-secondary flex-shrink-0" style={{ opacity: 0.6 }}></div>
                     </>
                   )}
                   <span className="text-sm font-semibold text-wise-content-secondary">{toCurrency}</span>
                   {newCustomerMode && !recipient ? (
+                    <ChevronRight className="h-4 w-4 text-wise-content-tertiary" />
+                  ) : isWiseRecipient(recipient) ? (
                     <ChevronRight className="h-4 w-4 text-wise-content-tertiary" />
                   ) : (
                     <Image
@@ -1372,7 +1405,7 @@ export function CalculatorReviewView({
             </div>
             <div className="flex items-center gap-4 mt-1 overflow-hidden">
               <label className="text-sm text-wise-content-tertiary whitespace-nowrap invisible">To</label>
-              <div className="flex items-center gap-2 flex-1 justify-end">
+              <div className="flex items-center gap-2 flex-1 justify-end" ref={toInputRef}>
                 <button
                   onClick={() => {
                     if (!showKeyboard) {
@@ -1468,7 +1501,7 @@ export function CalculatorReviewView({
       </div>
 
       {/* Review Details - Always visible, loads in background while keyboard is open */}
-      <div className="flex-1 overflow-y-auto px-4 pb-6" style={{ paddingBottom: showKeyboard ? '420px' : '24px' }}>
+      <div ref={scrollContainerRef} className="flex-1 overflow-y-scroll px-4 pb-6" style={{ paddingBottom: showKeyboard ? '420px' : '24px', WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain' }}>
         <AnimatePresence>
           {(isLoadingReviewDetails || reviewDetailsLoaded) && (
             <motion.div
@@ -1581,7 +1614,7 @@ export function CalculatorReviewView({
             initial={{ y: 0 }}
             exit={{ y: "100%" }}
             transition={{ duration: 0.3, ease: [0.4, 0, 0.2, 1] }}
-            className="absolute bottom-0 left-0 right-0 z-50 pb-8"
+            className="absolute bottom-0 left-0 right-0 z-50 pb-8 pointer-events-auto"
             style={{
               backgroundColor: '#D1D5DB',
               boxShadow: '0 -4px 20px rgba(0, 0, 0, 0.1)'
@@ -2184,23 +2217,55 @@ export function CalculatorReviewView({
 
             {/* Recipient Info - Centered */}
             <div className="flex flex-col items-center mb-6">
-              {recipient.avatar ? (
-                <div className="w-16 h-16 rounded-full overflow-hidden bg-wise-background-neutral mb-3">
-                  <Image
-                    src={recipient.avatar}
-                    alt={recipient.name}
-                    width={64}
-                    height={64}
-                    className="object-cover"
-                  />
-                </div>
-              ) : (
-                <div className="w-16 h-16 rounded-full bg-wise-background-neutral flex items-center justify-center mb-3">
-                  <span className="text-2xl font-semibold text-wise-content-primary">
-                    {recipient.initials || recipient.name.substring(0, 2).toUpperCase()}
-                  </span>
-                </div>
-              )}
+              <div className="relative mb-3">
+                {recipient.avatar ? (
+                  <div className="w-16 h-16 rounded-full overflow-hidden bg-wise-background-neutral">
+                    <Image
+                      src={recipient.avatar}
+                      alt={recipient.name}
+                      width={64}
+                      height={64}
+                      className="object-cover"
+                    />
+                  </div>
+                ) : (
+                  <div className="w-16 h-16 rounded-full bg-wise-background-neutral flex items-center justify-center">
+                    <span className="text-2xl font-semibold text-wise-content-primary">
+                      {recipient.initials || recipient.name.substring(0, 2).toUpperCase()}
+                    </span>
+                  </div>
+                )}
+                {/* Badge - Currency flag or Wise icon */}
+                {(() => {
+                  const flagBadge = recipient.badges?.find(b => b.flag);
+                  const isWise = recipient.handle?.startsWith('@');
+
+                  return (flagBadge || isWise) && (
+                    <div
+                      className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full border-2 border-white bg-white flex items-center justify-center overflow-hidden"
+                      style={isWise ? { backgroundColor: '#9FE870' } : undefined}
+                    >
+                      {isWise ? (
+                        <div className="w-4 h-4 flex items-center justify-center">
+                          <svg width="16" height="16" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M16.6875 35.9137L24.9669 26.1742H24.9645L19.9316 17.3438H47.3125L36.7144 46.6453H30.7088L39.4858 22.3349H28.1638L30.6815 26.6952L30.669 26.8153L26.798 31.3208H33.132L31.4701 35.9137H16.6875Z" fill="#163300"/>
+                          </svg>
+                        </div>
+                      ) : (
+                        <div className="w-full h-full rounded-full border border-wise-border-neutral overflow-hidden bg-white">
+                          <Image
+                            src={flagBadge!.flag!}
+                            alt="Flag"
+                            width={28}
+                            height={28}
+                            className="object-cover w-full h-full"
+                          />
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
+              </div>
               <h3 className="text-lg font-semibold text-wise-content-primary text-center">{recipient.name}</h3>
               <p className="text-sm text-wise-content-tertiary text-center">{recipient.type === 'business' ? 'Business' : 'Personal'}</p>
             </div>

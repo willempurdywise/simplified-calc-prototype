@@ -246,7 +246,7 @@ function SendFlowContent() {
   return (
     <>
       <div className="min-h-screen bg-[#ECEFEB] flex items-center justify-center p-4">
-        <div className="relative w-full max-w-[390px] mx-auto" style={{ aspectRatio: '9/19.5', maxHeight: '90vh' }}>
+        <div className="relative w-full max-w-[390px] mx-auto" style={{ aspectRatio: '9/19.5', height: '96vh', maxHeight: '844px' }}>
           <div className="absolute inset-0 bg-black rounded-[3rem] shadow-2xl overflow-hidden">
             <div className="absolute inset-2 bg-white rounded-[2.5rem] overflow-hidden">
               <AnimatePresence mode="wait" initial={false} custom={direction}>

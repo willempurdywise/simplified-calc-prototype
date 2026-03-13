@@ -166,7 +166,7 @@ export function PaymentMethodSelector({
                 ))}
                 <button
                   onClick={() => onOtherCurrencyClick?.()}
-                  className="px-3 py-1.5 rounded-full text-sm font-medium bg-wise-background-neutral text-wise-content-secondary transition-all hover:bg-gray-200"
+                  className="px-3 py-1.5 rounded-full text-sm font-medium bg-wise-background-neutral text-wise-content-secondary transition-all hover:bg-gray-200 whitespace-nowrap"
                 >
                   View all
                 </button>
@@ -238,7 +238,7 @@ export function PaymentMethodSelector({
                 ))}
                 <button
                   onClick={() => onOtherCurrencyClick?.()}
-                  className="px-3 py-1.5 rounded-full text-sm font-medium bg-wise-background-neutral text-wise-content-secondary transition-all hover:bg-gray-200"
+                  className="px-3 py-1.5 rounded-full text-sm font-medium bg-wise-background-neutral text-wise-content-secondary transition-all hover:bg-gray-200 whitespace-nowrap"
                 >
                   View all
                 </button>
@@ -303,7 +303,7 @@ export function PaymentMethodSelector({
                 <div className="space-y-0">
                   {/* Info banner when fees are hidden */}
                   {hideFees && (
-                    <div className="mb-4 mt-2 flex items-start gap-3 p-3 bg-wise-background-neutral rounded-xl">
+                    <div className="mb-4 mt-2 flex items-center gap-3 p-3 bg-wise-background-neutral rounded-xl">
                       <div className="flex-shrink-0 w-6 h-6 rounded-full bg-wise-content-secondary flex items-center justify-center">
                         <Image
                           src="/icons/info-icon.svg"
