@@ -59,9 +59,7 @@ export function PaymentSuccessView({
               All sent
             </h1>
             <p className="text-base font-normal leading-6 tracking-[-0.08px] w-full" style={{ color: '#E8EBE6' }}>
-              It's with {recipientName}. That money moved
-              <br />
-              3000 miles in 3 seconds!
+              It's with {recipientName}. That money moved 3000 miles in 3 seconds!
             </p>
           </div>
         </div>
