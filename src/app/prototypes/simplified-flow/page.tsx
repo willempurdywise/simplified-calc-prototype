@@ -169,12 +169,10 @@ function SendFlowContent() {
   };
 
   const handlePayByCardPay = () => {
-    // Process payment and show success
-    setTimeout(() => {
-      setShowPayByCardModal(false);
-      setDirection('forward');
-      setCurrentStep('success');
-    }, 2500);
+    // Process payment and show success (PayByCardView already handled the delay)
+    setShowPayByCardModal(false);
+    setDirection('forward');
+    setCurrentStep('success');
   };
 
   const handleNewCustomerSetupClose = () => {
