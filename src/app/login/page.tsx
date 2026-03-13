@@ -41,12 +41,12 @@ export default function LoginPage() {
           {/* Wise Fast Flag Logo */}
           <div className="w-[100px] h-[100px] bg-wise-green-bright rounded-[25px] flex items-center justify-center">
             <Image
-              src="/wise.svg"
+              src="/wise-forest.svg"
               alt="Wise"
               width={68}
               height={68}
               priority
-              style={{ filter: 'brightness(0) saturate(100%) invert(11%) sepia(17%) saturate(4208%) hue-rotate(78deg) brightness(95%) contrast(102%)' }}
+              unoptimized
             />
           </div>
 
