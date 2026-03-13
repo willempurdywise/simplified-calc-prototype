@@ -288,31 +288,31 @@ export function CalculatorReviewView({
     }
   }, [newCustomerMode, showPaymentMethod, hasSeenExistingCustomerTooltip, skipTooltips]);
 
-  // Scroll focused input into view when keyboard opens
+  // Scroll to top when keyboard opens, or scroll up 100px for 'to' input on cross-currency
   useEffect(() => {
     if (showKeyboard && scrollContainerRef.current) {
       const timer = setTimeout(() => {
-        const inputRef = focusedInput === 'from' ? fromInputRef : toInputRef;
         const container = scrollContainerRef.current;
 
-        if (inputRef.current && container) {
-          const inputRect = inputRef.current.getBoundingClientRect();
-          const containerRect = container.getBoundingClientRect();
-
-          // Calculate how much to scroll to center the input in the visible area
-          const inputRelativeTop = inputRect.top - containerRect.top;
-          const currentScroll = container.scrollTop;
-          const targetScroll = currentScroll + inputRelativeTop - (containerRect.height / 2) + (inputRect.height / 2);
-
-          container.scrollTo({
-            top: targetScroll,
-            behavior: 'smooth'
-          });
+        if (container) {
+          // For cross-currency 'to' input on small screens, scroll up 100px
+          if (!isSameCurrency && focusedInput === 'to' && window.innerHeight < 800) {
+            container.scrollTo({
+              top: 100,
+              behavior: 'smooth'
+            });
+          } else {
+            // Otherwise scroll to top
+            container.scrollTo({
+              top: 0,
+              behavior: 'smooth'
+            });
+          }
         }
-      }, 150); // Small delay to ensure keyboard animation has started
+      }, 200); // Delay to ensure spacer is rendered
       return () => clearTimeout(timer);
     }
-  }, [showKeyboard, focusedInput]);
+  }, [showKeyboard, focusedInput, isSameCurrency]);
 
   // Reopen payment selector after currency selection from "Other"
   useEffect(() => {
@@ -515,7 +515,7 @@ export function CalculatorReviewView({
               let notificationVariant: 'positive' | 'neutral' = 'positive';
 
               if (switchingToBalance) {
-                notificationMessage = 'Balance applied';
+                notificationMessage = 'Wise balance applied';
                 notificationVariant = 'positive';
               } else if (switchingFromBalance || hasInsufficientBalance) {
                 notificationMessage = 'Payment method updated';
@@ -588,7 +588,7 @@ export function CalculatorReviewView({
           let notificationVariant: 'positive' | 'neutral' = 'positive';
 
           if (switchingToBalance) {
-            notificationMessage = 'Balance applied';
+            notificationMessage = 'Wise balance applied';
             notificationVariant = 'positive';
           } else if (switchingFromBalance || hasInsufficientBalance) {
             notificationMessage = 'Payment method updated';
@@ -1006,8 +1006,19 @@ export function CalculatorReviewView({
         </Button>
       </div>
 
-      {/* Amount Display - Always Visible */}
-      <div className="px-4 pt-6 pb-4 flex-shrink-0 z-10">
+      {/* Scrollable content area - wraps Amount Display and Review Details */}
+      <div
+        ref={scrollContainerRef}
+        style={{
+          flex: '1 1 0',
+          minHeight: 0,
+          overflowY: 'auto',
+          WebkitOverflowScrolling: 'touch',
+          overscrollBehavior: 'contain'
+        }}
+      >
+        {/* Amount Display - Always Visible */}
+        <div className="px-4 pt-4 pb-6 z-10">
         {/* You Send - Label and Payment Method (always visible) */}
         <div className="mb-4">
           <div className="flex items-center gap-4">
@@ -1203,7 +1214,7 @@ export function CalculatorReviewView({
           </div>
 
           {/* Available balance / Payment switch notification - Moved here between From row and input */}
-          <div className="relative" style={{ minHeight: (showPaymentSwitchNotification && !isSameCurrency) || (showKeyboard && selectedPaymentMethod?.type === 'wise' && !isSameCurrency && WISE_BALANCES[fromCurrency] !== undefined) ? '28px' : '0px' }}>
+          <div className="relative mt-1 overflow-hidden" style={{ minHeight: (showPaymentSwitchNotification && !isSameCurrency) || (showKeyboard && selectedPaymentMethod?.type === 'wise' && !isSameCurrency && WISE_BALANCES[fromCurrency] !== undefined) ? '28px' : '0px' }}>
             <AnimatePresence>
               {/* Show available balance when using Wise balance (and no active notification) - only for cross-currency */}
               {showKeyboard &&
@@ -1213,10 +1224,10 @@ export function CalculatorReviewView({
                WISE_BALANCES[fromCurrency] !== undefined && (
                 <motion.div
                   key="balance-display"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.15, ease: 'easeInOut' }}
+                  initial={{ y: -28 }}
+                  animate={{ y: 0 }}
+                  exit={{ y: -28 }}
+                  transition={{ duration: 0.3, ease: [0.4, 0, 0.2, 1] }}
                   className="absolute top-0 right-0 flex justify-end"
                 >
                   <div className="px-2 py-1">
@@ -1240,18 +1251,17 @@ export function CalculatorReviewView({
               {showPaymentSwitchNotification && !isSameCurrency && (
                 <motion.div
                   key="switch-notification"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.15, ease: 'easeInOut' }}
-                  className="absolute top-0 right-0 overflow-hidden flex justify-end"
+                  initial={{ y: -28 }}
+                  animate={{ y: 0 }}
+                  exit={{ y: -28 }}
+                  transition={{ duration: 0.3, ease: [0.4, 0, 0.2, 1] }}
+                  className="absolute top-0 right-0 flex justify-end"
                 >
-                  <AlertMessage
-                    variant={paymentSwitchVariant}
-                    message={paymentSwitchMessage}
-                    hideIcon={true}
-                    className="!px-2 !py-1"
-                  />
+                  <div className="px-2 py-1">
+                    <div className="text-xs font-normal text-wise-interactive-control">
+                      {paymentSwitchMessage}
+                    </div>
+                  </div>
                 </motion.div>
               )}
             </AnimatePresence>
@@ -1310,7 +1320,7 @@ export function CalculatorReviewView({
 
         {/* To section - Only show if recipient exists */}
         {(recipient !== null || newCustomerMode) && (
-          <div className="mb-2">
+          <div className="mb-2 mt-3">
             <div className="flex items-center gap-4 overflow-hidden">
               <label className="font-semibold text-wise-content-primary whitespace-nowrap flex items-center gap-1 flex-shrink min-w-0">
                 <span className="truncate">To</span>
@@ -1403,7 +1413,7 @@ export function CalculatorReviewView({
                 </button>
               </div>
             </div>
-            <div className="flex items-center gap-4 mt-1 overflow-hidden">
+            <div className="flex items-center gap-4 overflow-hidden">
               <label className="text-sm text-wise-content-tertiary whitespace-nowrap invisible">To</label>
               <div className="flex items-center gap-2 flex-1 justify-end" ref={toInputRef}>
                 <button
@@ -1442,7 +1452,7 @@ export function CalculatorReviewView({
 
             {/* Balance display / Payment switch notification for same-currency transactions */}
             {isSameCurrency && (
-              <div className="relative -mt-1" style={{ minHeight: (showPaymentSwitchNotification && isSameCurrency) || (showKeyboard && selectedPaymentMethod?.type === 'wise' && WISE_BALANCES[fromCurrency] !== undefined) ? '28px' : '0px' }}>
+              <div className="relative mt-1 overflow-hidden" style={{ minHeight: (showPaymentSwitchNotification && isSameCurrency) || (showKeyboard && selectedPaymentMethod?.type === 'wise' && WISE_BALANCES[fromCurrency] !== undefined) ? '28px' : '0px' }}>
                 <AnimatePresence>
                   {/* Show available balance when using Wise balance (and no active notification) */}
                   {showKeyboard &&
@@ -1451,10 +1461,10 @@ export function CalculatorReviewView({
                    WISE_BALANCES[fromCurrency] !== undefined && (
                     <motion.div
                       key="balance-display-sccy"
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      exit={{ opacity: 0 }}
-                      transition={{ duration: 0.15, ease: 'easeInOut' }}
+                      initial={{ y: -28 }}
+                      animate={{ y: 0 }}
+                      exit={{ y: -28 }}
+                      transition={{ duration: 0.3, ease: [0.4, 0, 0.2, 1] }}
                       className="absolute top-0 right-0 flex justify-end"
                     >
                       <div className="px-2 py-1">
@@ -1478,18 +1488,17 @@ export function CalculatorReviewView({
                   {showPaymentSwitchNotification && isSameCurrency && (
                     <motion.div
                       key="switch-notification-sccy"
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      exit={{ opacity: 0 }}
-                      transition={{ duration: 0.15, ease: 'easeInOut' }}
-                      className="absolute top-0 right-0 overflow-hidden flex justify-end"
+                      initial={{ y: -28 }}
+                      animate={{ y: 0 }}
+                      exit={{ y: -28 }}
+                      transition={{ duration: 0.3, ease: [0.4, 0, 0.2, 1] }}
+                      className="absolute top-0 right-0 flex justify-end"
                     >
-                      <AlertMessage
-                        variant={paymentSwitchVariant}
-                        message={paymentSwitchMessage}
-                        hideIcon={true}
-                        className="!px-2 !py-1"
-                      />
+                      <div className="px-2 py-1">
+                        <div className="text-xs font-normal text-wise-interactive-control">
+                          {paymentSwitchMessage}
+                        </div>
+                      </div>
                     </motion.div>
                   )}
                 </AnimatePresence>
@@ -1500,8 +1509,8 @@ export function CalculatorReviewView({
 
       </div>
 
-      {/* Review Details - Always visible, loads in background while keyboard is open */}
-      <div ref={scrollContainerRef} className="flex-1 overflow-y-scroll px-4 pb-6" style={{ paddingBottom: showKeyboard ? '420px' : '24px', WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain' }}>
+        {/* Review Details - Always visible, loads in background while keyboard is open */}
+        <div className="px-4 pb-6">
         <AnimatePresence>
           {(isLoadingReviewDetails || reviewDetailsLoaded) && (
             <motion.div
@@ -1605,6 +1614,10 @@ export function CalculatorReviewView({
             </motion.div>
           )}
         </AnimatePresence>
+        </div>
+
+        {/* Keyboard spacer - creates space in the layout for the keyboard */}
+        {showKeyboard && <div style={{ height: '420px', flexShrink: 0 }} />}
       </div>
 
       {/* iOS-Style Keyboard - Slides down when Hide is pressed */}
