@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React from 'react';
+import { AnimatePresence } from 'motion/react';
 
 interface PageSheetProps {
   isOpen: boolean;
@@ -10,23 +11,25 @@ interface PageSheetProps {
 }
 
 export function PageSheet({ isOpen, onClose, children, level = 0 }: PageSheetProps) {
-  if (!isOpen) return null;
-
   const zIndex = 100 + level;
 
   return (
-    <div
-      style={{
-        position: 'absolute',
-        left: 0,
-        right: 0,
-        bottom: 0,
-        top: 0,
-        zIndex,
-        pointerEvents: 'auto',
-      }}
-    >
-      {children}
-    </div>
+    <AnimatePresence mode="wait">
+      {isOpen && (
+        <div
+          style={{
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            bottom: 0,
+            top: 0,
+            zIndex,
+            pointerEvents: 'auto',
+          }}
+        >
+          {children}
+        </div>
+      )}
+    </AnimatePresence>
   );
 }

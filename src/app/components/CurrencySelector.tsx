@@ -16,6 +16,9 @@ interface CurrencySelectorProps {
   onCurrencySelect: (currency: Currency) => void;
   onClose: () => void;
   animationDirection?: 'up' | 'down';
+  title?: string;
+  onlyPopularTappable?: boolean;
+  disableAnimations?: boolean;
 }
 
 const POPULAR_CURRENCIES: Currency[] = [
@@ -40,7 +43,10 @@ const ALL_CURRENCIES: Currency[] = [
 export const CurrencySelector: React.FC<CurrencySelectorProps> = ({
   onCurrencySelect,
   onClose,
-  animationDirection = 'up'
+  animationDirection = 'up',
+  title = 'Choose a currency',
+  onlyPopularTappable = false,
+  disableAnimations = false
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -104,10 +110,11 @@ export const CurrencySelector: React.FC<CurrencySelectorProps> = ({
     <motion.div
       key="currency-selector"
       className="absolute inset-0 bg-wise-background-screen flex flex-col z-50"
-      variants={slideVariants}
-      initial="hidden"
-      animate="visible"
-      exit="exit"
+      style={{ borderTopLeftRadius: '2.5rem', borderTopRightRadius: '2.5rem' }}
+      variants={disableAnimations ? {} : slideVariants}
+      initial={disableAnimations ? false : "hidden"}
+      animate={disableAnimations ? false : "visible"}
+      exit={disableAnimations ? false : "exit"}
     >
       {/* Header - Close Button */}
       <div className="px-4 py-4 flex justify-start items-center flex-shrink-0">
@@ -118,8 +125,8 @@ export const CurrencySelector: React.FC<CurrencySelectorProps> = ({
 
       {/* Title - Left aligned */}
       <div className="px-4 pt-2 pb-4 text-left">
-        <h1 className="text-wise-content-primary font-semibold" style={{ fontFamily: 'Inter, sans-serif', fontSize: '1.75rem', lineHeight: '1.75rem', letterSpacing: '-0.021em', textTransform: 'none' }}>
-          Choose a currency
+        <h1 className="text-wise-content-primary font-semibold" style={{ fontFamily: 'Inter, sans-serif', fontSize: '1.75rem', lineHeight: '2rem', letterSpacing: '-0.021em', textTransform: 'none' }}>
+          {title}
         </h1>
       </div>
 
@@ -152,7 +159,7 @@ export const CurrencySelector: React.FC<CurrencySelectorProps> = ({
                 All currencies
               </h3>
               <div className="space-y-0">
-                {ALL_CURRENCIES.map(currency => renderCurrencyButton(currency, true))}
+                {ALL_CURRENCIES.map(currency => renderCurrencyButton(currency, !onlyPopularTappable))}
               </div>
             </div>
           </>
@@ -161,7 +168,10 @@ export const CurrencySelector: React.FC<CurrencySelectorProps> = ({
         {searchQuery && (
           <div className="space-y-0">
             {filteredCurrencies.length > 0 ? (
-              filteredCurrencies.map(currency => renderCurrencyButton(currency, true))
+              filteredCurrencies.map(currency => {
+                const isPopular = POPULAR_CURRENCIES.some(p => p.code === currency.code);
+                return renderCurrencyButton(currency, onlyPopularTappable ? isPopular : true);
+              })
             ) : (
               <div className="text-center py-8 text-wise-content-tertiary">
                 No currencies found

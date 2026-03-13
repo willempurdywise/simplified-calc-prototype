@@ -58,7 +58,7 @@ export function RecipientTypeView({
     <motion.div
       key="recipient-type"
       className="absolute left-0 right-0 bottom-0 bg-wise-background-screen flex flex-col z-50"
-      style={{ top: 0, borderTopLeftRadius: '2.5rem', borderTopRightRadius: '2.5rem', zIndex: 101 }}
+      style={{ top: '44px', borderTopLeftRadius: '2.5rem', borderTopRightRadius: '2.5rem', zIndex: 101 }}
       variants={slideVariants}
       initial={getInitialVariant()}
       animate="visible"
@@ -82,7 +82,7 @@ export function RecipientTypeView({
       <div className="flex-1 overflow-y-auto px-4">
         {/* Myself */}
         <button
-          className="w-full flex items-center gap-4 p-4 mb-2 hover:bg-wise-background-neutral rounded-xl transition-colors"
+          className="w-full flex items-center gap-4 px-1 py-4 hover:bg-wise-background-neutral rounded-xl transition-colors"
           onClick={() => console.log('Myself clicked')}
         >
           <div className="w-12 h-12 rounded-full bg-wise-background-neutral flex items-center justify-center flex-shrink-0">
@@ -100,7 +100,7 @@ export function RecipientTypeView({
 
         {/* Someone else */}
         <button
-          className="w-full flex items-center gap-4 p-4 mb-2 hover:bg-wise-background-neutral rounded-xl transition-colors"
+          className="w-full flex items-center gap-4 px-1 py-4 hover:bg-wise-background-neutral rounded-xl transition-colors"
           onClick={onSelectSomeoneElse}
         >
           <div className="w-12 h-12 rounded-full bg-wise-background-neutral flex items-center justify-center flex-shrink-0">
@@ -118,7 +118,7 @@ export function RecipientTypeView({
 
         {/* Business or Charity */}
         <button
-          className="w-full flex items-center gap-4 p-4 mb-2 hover:bg-wise-background-neutral rounded-xl transition-colors"
+          className="w-full flex items-center gap-4 px-1 py-4 hover:bg-wise-background-neutral rounded-xl transition-colors"
           onClick={() => console.log('Business or Charity clicked')}
         >
           <div className="w-12 h-12 rounded-full bg-wise-background-neutral flex items-center justify-center flex-shrink-0">

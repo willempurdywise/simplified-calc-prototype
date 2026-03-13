@@ -59,7 +59,7 @@ export function AddRecipientView({
     <motion.div
       key="add-recipient"
       className="absolute left-0 right-0 bottom-0 bg-wise-background-screen flex flex-col z-50"
-      style={{ top: 0, borderTopLeftRadius: '2.5rem', borderTopRightRadius: '2.5rem', zIndex: 100 }}
+      style={{ top: '44px', borderTopLeftRadius: '2.5rem', borderTopRightRadius: '2.5rem', zIndex: 100 }}
       variants={slideVariants}
       initial={getInitialVariant()}
       animate="visible"
@@ -87,7 +87,7 @@ export function AddRecipientView({
       <div className="flex-1 overflow-y-auto px-4">
         {/* Search on Wise */}
         <button
-          className="w-full flex items-center gap-4 p-4 mb-2 hover:bg-wise-background-neutral rounded-xl transition-colors"
+          className="w-full flex items-center gap-4 px-1 py-4 hover:bg-wise-background-neutral rounded-xl transition-colors"
           onClick={() => console.log('Search on Wise clicked')}
         >
           <div className="w-12 h-12 rounded-full bg-wise-interactive-accent flex items-center justify-center flex-shrink-0">
@@ -116,7 +116,7 @@ export function AddRecipientView({
 
         {/* Bank details */}
         <button
-          className="w-full flex items-center gap-4 p-4 mb-2 hover:bg-wise-background-neutral rounded-xl transition-colors"
+          className="w-full flex items-center gap-4 px-1 py-4 hover:bg-wise-background-neutral rounded-xl transition-colors"
           onClick={onSelectBankDetails}
         >
           <div className="w-12 h-12 rounded-full bg-wise-background-neutral flex items-center justify-center flex-shrink-0">
@@ -141,7 +141,7 @@ export function AddRecipientView({
 
         {/* Upload screenshot or invoice */}
         <button
-          className="w-full flex items-center gap-4 p-4 mb-2 hover:bg-wise-background-neutral rounded-xl transition-colors"
+          className="w-full flex items-center gap-4 px-1 py-4 hover:bg-wise-background-neutral rounded-xl transition-colors"
           onClick={() => console.log('Upload screenshot clicked')}
         >
           <div className="w-12 h-12 rounded-full bg-wise-background-neutral flex items-center justify-center flex-shrink-0">

@@ -13,11 +13,10 @@ import { HomeMainView } from '../home/HomeMainView';
 import { RecipientProfile, getRecipientCurrency } from '@/app/utils/recipientData';
 import { getBestPaymentMethodForRecipient } from '@/app/utils/paymentMethodData';
 import { CountrySelectorView } from '@/app/components/CountrySelectorView';
-import { AddRecipientView } from './AddRecipientView';
 import { CurrencySelector } from '@/app/components/CurrencySelector';
-import { RecipientTypeView } from './RecipientTypeView';
-import { RecipientDetailsView } from './RecipientDetailsView';
-import { PageSheet } from '@/app/components/PageSheet';
+import { AddRecipientMultiStepView } from './AddRecipientMultiStepView';
+import { PayByCardView } from './PayByCardView';
+import { NewCustomerSetupView } from './NewCustomerSetupView';
 
 export type SendFlowStep = 'home' | 'launchpad' | 'recipient' | 'country-selector' | 'calculator' | 'review' | 'success';
 export type AddRecipientStep = 'add-recipient' | 'recipient-type' | 'recipient-details' | null;
@@ -52,8 +51,11 @@ function SendFlowContent() {
   const [tempSelectedCurrency, setTempSelectedCurrency] = useState<string>(fromCurrency);
   const [shouldReopenPaymentSelector, setShouldReopenPaymentSelector] = useState(false);
   const [totalFees, setTotalFees] = useState<number>(0);
-  const [isConfirmingPayment, setIsConfirmingPayment] = useState(false);
   const [isNewCustomerReview, setIsNewCustomerReview] = useState(false);
+  const [showLoadingCoin, setShowLoadingCoin] = useState(false);
+  const [showPayByCardModal, setShowPayByCardModal] = useState(false);
+  const [payByCardDirection, setPayByCardDirection] = useState<'forward' | 'backward'>('forward');
+  const [showNewCustomerSetup, setShowNewCustomerSetup] = useState(false);
 
   const handleStartSend = () => {
     setDirection('forward');
@@ -98,8 +100,8 @@ function SendFlowContent() {
   };
 
 
-  const handleAddRecipient = () => {
-    setAddRecipientDirection('forward');
+  const handleAddRecipient = (fee: number) => {
+    setTotalFees(fee);
     setAddRecipientStep('add-recipient');
   };
 
@@ -107,28 +109,25 @@ function SendFlowContent() {
     setAddRecipientStep(null);
   };
 
-  const handleAddRecipientSelectBankDetails = () => {
-    setAddRecipientDirection('forward');
-    setAddRecipientStep('recipient-type');
-  };
+  const handleRecipientDetailsSave = (recipientName: string) => {
+    // Create a recipient object with initials for display
+    const initials = recipientName
+      .split(' ')
+      .map(word => word.charAt(0).toUpperCase())
+      .join('')
+      .substring(0, 2);
 
-  const handleRecipientTypeBack = () => {
-    setAddRecipientDirection('backward');
-    setAddRecipientStep('add-recipient');
-  };
+    const newRecipient: RecipientProfile = {
+      id: 'new-recipient',
+      name: recipientName,
+      initials: initials,
+      accountType: 'bank',
+      currencies: [toCurrency],
+      tags: [],
+    };
 
-  const handleRecipientTypeSelectSomeoneElse = () => {
-    setAddRecipientDirection('forward');
-    setAddRecipientStep('recipient-details');
-  };
-
-  const handleRecipientDetailsBack = () => {
-    setAddRecipientDirection('backward');
-    setAddRecipientStep('recipient-type');
-  };
-
-  const handleRecipientDetailsSave = () => {
-    setAddRecipientDirection('forward'); // Modal exits down
+    console.log('Creating new recipient:', newRecipient);
+    setSelectedRecipient(newRecipient);
     setAddRecipientStep(null);
     setIsNewCustomerReview(true);
     setDirection('forward');
@@ -145,14 +144,55 @@ function SendFlowContent() {
     setCurrentStep('review');
   };
   const handleConfirmPayment = () => {
-    setIsConfirmingPayment(true);
+    // For new customer review, show loading coin then open pay by card modal
+    if (isNewCustomerReview) {
+      setShowLoadingCoin(true);
+      setTimeout(() => {
+        setShowLoadingCoin(false);
+        setPayByCardDirection('forward');
+        setShowPayByCardModal(true);
+      }, 2000);
+    } else {
+      // Existing customer flow - show loading coin then success
+      setShowLoadingCoin(true);
+      setTimeout(() => {
+        setShowLoadingCoin(false);
+        setDirection('forward');
+        setCurrentStep('success');
+      }, 4000);
+    }
+  };
 
-    // Simulate payment processing for 2.5 seconds
+  const handlePayByCardBack = () => {
+    setPayByCardDirection('backward');
+    setShowPayByCardModal(false);
+  };
+
+  const handlePayByCardPay = () => {
+    // Process payment and show success
     setTimeout(() => {
-      setIsConfirmingPayment(false);
+      setShowPayByCardModal(false);
       setDirection('forward');
       setCurrentStep('success');
     }, 2500);
+  };
+
+  const handleNewCustomerSetupClose = () => {
+    setShowNewCustomerSetup(false);
+  };
+
+  const handleNewCustomerSetupComplete = (currency: string) => {
+    setShowNewCustomerSetup(false);
+    setNewCustomerMode(true);
+    setSelectedRecipient(null); // Clear any existing recipient for new customer flow
+    setToCurrency(currency);
+    setFromCurrency('GBP');
+    setFromAmount('0');
+    setToAmount('0');
+    setSelectedPaymentMethodId('barclays-debit-gbp');
+    setDirection('forward');
+    setPreviousStep('home');
+    setCurrentStep('calculator');
   };
 
   const handleBack = () => {
@@ -258,6 +298,33 @@ function SendFlowContent() {
     }
   }, [currentStep, newCustomerMode]);
 
+  // Scroll to top when navigating to home or launchpad
+  useEffect(() => {
+    if (currentStep === 'home' || currentStep === 'launchpad') {
+      const scrollToTop = () => {
+        // Find all scrollable containers and reset them all
+        const scrollContainers = document.querySelectorAll('.overflow-y-auto, [style*="overflow-y: auto"]');
+
+        scrollContainers.forEach(container => {
+          if (container instanceof HTMLElement) {
+            container.scrollTop = 0;
+          }
+        });
+
+        // Also scroll window/body just in case
+        window.scrollTo(0, 0);
+        document.body.scrollTop = 0;
+        document.documentElement.scrollTop = 0;
+      };
+
+      // Run once immediately, then once after AnimatePresence completes
+      scrollToTop();
+      const timeoutId = setTimeout(scrollToTop, 200);
+
+      return () => clearTimeout(timeoutId);
+    }
+  }, [currentStep]);
+
   return (
     <>
       <div className="min-h-screen bg-[#ECEFEB] flex items-center justify-center p-4">
@@ -270,11 +337,8 @@ function SendFlowContent() {
                     <HomeMainView
                       onNavigateTo={(route) => {
                         if (route === '/prototypes/calculator') {
-                          // Entering from home means new customer flow
-                          setNewCustomerMode(true);
-                          setDirection('forward');
-                          setPreviousStep('home');
-                          setCurrentStep('country-selector');
+                          // Open new customer setup modal
+                          setShowNewCustomerSetup(true);
                         }
                       }}
                       disableInternalCountrySelector={newCustomerMode}
@@ -294,6 +358,7 @@ function SendFlowContent() {
                     direction={direction}
                     onSwitchToNewCustomer={() => {
                       setNewCustomerMode(true);
+                      setSelectedRecipient(null); // Clear any existing recipient
                       setDirection('forward');
                       setCurrentStep('home');
                     }}
@@ -361,9 +426,9 @@ function SendFlowContent() {
                     direction={direction}
                     onBack={handleBack}
                     onConfirm={handleConfirmPayment}
-                    isConfirming={isConfirmingPayment}
                     hidePayingWith={isNewCustomerReview}
                     confirmButtonText={isNewCustomerReview ? 'Continue to payment method' : 'Send now'}
+                    showLoadingCoin={showLoadingCoin}
                   />
                 )}
                 {currentStep === 'success' && (
@@ -371,8 +436,12 @@ function SendFlowContent() {
                     key="success"
                     recipient={selectedRecipient}
                     onDone={() => {
-                      setDirection('backward');
-                      setCurrentStep('launchpad');
+                      if (newCustomerMode) {
+                        setCurrentStep('home');
+                      } else {
+                        setDirection('backward');
+                        setCurrentStep('launchpad');
+                      }
                     }}
                   />
                 )}
@@ -454,38 +523,63 @@ function SendFlowContent() {
                 )}
               </AnimatePresence>
 
-              {/* Overlay background - persists across all modal steps */}
-              {addRecipientStep && (
-                <div
-                  className="absolute inset-0 bg-black bg-opacity-50 transition-opacity duration-300"
-                  style={{ zIndex: 40 }}
-                  onClick={handleAddRecipientClose}
-                />
-              )}
+              {/* Add Recipient Multi-Step Modal */}
+              <AnimatePresence mode="wait">
+                {addRecipientStep !== null && (
+                  <>
+                    {/* Overlay background */}
+                    <div
+                      className="absolute inset-0 bg-black bg-opacity-50 transition-opacity duration-300"
+                      style={{ zIndex: 40 }}
+                      onClick={handleAddRecipientClose}
+                    />
+                    <AddRecipientMultiStepView
+                      onClose={handleAddRecipientClose}
+                      onSave={handleRecipientDetailsSave}
+                      fromCurrency={fromCurrency}
+                      toCurrency={toCurrency}
+                    />
+                  </>
+                )}
+              </AnimatePresence>
 
+              {/* Pay By Card Modal */}
+              <AnimatePresence mode="wait">
+                {showPayByCardModal && (
+                  <>
+                    {/* Overlay background */}
+                    <div
+                      className="absolute inset-0 bg-black bg-opacity-50 transition-opacity duration-300"
+                      style={{ zIndex: 40 }}
+                      onClick={handlePayByCardBack}
+                    />
+                    <PayByCardView
+                      onBack={handlePayByCardBack}
+                      onPay={handlePayByCardPay}
+                      totalAmount={`${fromCurrency} ${(parseFloat(fromAmount) + totalFees).toFixed(2)}`}
+                      direction={payByCardDirection}
+                    />
+                  </>
+                )}
+              </AnimatePresence>
 
-              {/* Modal screens - Using PageSheet wrapper for proper stacking */}
-              <PageSheet isOpen={addRecipientStep === 'add-recipient'} onClose={handleAddRecipientClose} level={0}>
-                <AddRecipientView
-                  onClose={handleAddRecipientClose}
-                  onSelectBankDetails={handleAddRecipientSelectBankDetails}
-                  direction={addRecipientDirection}
-                />
-              </PageSheet>
-              <PageSheet isOpen={addRecipientStep === 'recipient-type'} onClose={handleRecipientTypeBack} level={1}>
-                <RecipientTypeView
-                  onBack={handleRecipientTypeBack}
-                  onSelectSomeoneElse={handleRecipientTypeSelectSomeoneElse}
-                  direction={addRecipientDirection}
-                />
-              </PageSheet>
-              <PageSheet isOpen={addRecipientStep === 'recipient-details'} onClose={handleRecipientDetailsBack} level={2}>
-                <RecipientDetailsView
-                  onBack={handleRecipientDetailsBack}
-                  onSave={handleRecipientDetailsSave}
-                  direction={addRecipientDirection}
-                />
-              </PageSheet>
+              {/* New Customer Setup Modal */}
+              <AnimatePresence mode="wait">
+                {showNewCustomerSetup && (
+                  <>
+                    {/* Overlay background */}
+                    <div
+                      className="absolute inset-0 bg-black bg-opacity-50 transition-opacity duration-300"
+                      style={{ zIndex: 40 }}
+                      onClick={handleNewCustomerSetupClose}
+                    />
+                    <NewCustomerSetupView
+                      onClose={handleNewCustomerSetupClose}
+                      onComplete={handleNewCustomerSetupComplete}
+                    />
+                  </>
+                )}
+              </AnimatePresence>
             </div>
           </div>
         </div>

@@ -1,5 +1,4 @@
 import React from 'react';
-import { motion } from 'framer-motion';
 import { UserRound, Eye, ChartColumnIncreasing, Home, CreditCard, Users, Repeat } from 'lucide-react';
 import Button from '@/app/components/Button';
 import Footer from '@/app/components/Footer';
@@ -13,12 +12,8 @@ interface LaunchpadViewProps {
 
 export function LaunchpadView({ onStartSend, direction = 'forward', onSwitchToNewCustomer }: LaunchpadViewProps) {
   return (
-    <motion.div
+    <div
       className="h-full bg-wise-background-screen flex flex-col overflow-hidden absolute inset-0"
-      initial={{ opacity: 1 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 1 }}
-      transition={{ duration: 0.15 }}
     >
       {/* Header */}
       <div className="px-4 py-4 flex justify-between items-center flex-shrink-0">
@@ -66,179 +61,29 @@ export function LaunchpadView({ onStartSend, direction = 'forward', onSwitchToNe
           </Button>
         </div>
 
-        {/* Wise Accounts - Horizontal Carousel */}
-        <div className="mb-6">
-          <h3 className="text-wise-content-primary font-semibold text-lg mb-3 text-left">Accounts</h3>
-
-          <div className="flex gap-3 overflow-x-auto scrollbar-hide pb-2">
-            {/* Main Account */}
-            <div className="border border-wise-border-neutral rounded-2xl p-4 flex-shrink-0" style={{ width: '280px' }}>
-              <h4 className="text-base font-semibold text-wise-content-primary mb-3 text-left">Main account</h4>
-              <div className="space-y-2">
-                {/* USD Balance */}
-                <div className="flex items-center justify-between py-2">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full overflow-hidden flex-shrink-0">
-                      <Image
-                        src="/flags/United States.svg"
-                        alt="USD"
-                        width={40}
-                        height={40}
-                        className="object-cover"
-                      />
-                    </div>
-                    <span className="text-base font-medium text-wise-content-primary">1,000.38 USD</span>
-                  </div>
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <path d="M9 18l6-6-6-6" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                </div>
-
-                {/* GBP Balance */}
-                <div className="flex items-center justify-between py-2">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full overflow-hidden flex-shrink-0">
-                      <Image
-                        src="/flags/United Kingdom.svg"
-                        alt="GBP"
-                        width={40}
-                        height={40}
-                        className="object-cover"
-                      />
-                    </div>
-                    <span className="text-base font-medium text-wise-content-primary">600.00 GBP</span>
-                  </div>
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <path d="M9 18l6-6-6-6" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                </div>
-
-                {/* EUR Balance */}
-                <div className="flex items-center justify-between py-2">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full overflow-hidden flex-shrink-0">
-                      <Image
-                        src="/flags/Euro.svg"
-                        alt="EUR"
-                        width={40}
-                        height={40}
-                        className="object-cover"
-                      />
-                    </div>
-                    <span className="text-base font-medium text-wise-content-primary">0.00 EUR</span>
-                  </div>
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <path d="M9 18l6-6-6-6" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                </div>
-              </div>
+        {/* Wallet Cards Carousel */}
+        <div className="mb-6 -mx-4">
+          <div className="flex gap-4 overflow-x-visible pl-4">
+            {/* Account Card */}
+            <div className="flex-shrink-0">
+              <Image
+                src="/wallets/Account-card@2x.png"
+                alt="Account"
+                width={336}
+                height={211}
+                className="rounded-2xl"
+              />
             </div>
 
-            {/* Savings Account */}
-            <div className="border border-wise-border-neutral rounded-2xl p-4 flex-shrink-0" style={{ width: '280px' }}>
-              <h4 className="text-base font-semibold text-wise-content-primary mb-3 text-left">Savings</h4>
-              <div className="space-y-2">
-                {/* GBP Balance */}
-                <div className="flex items-center justify-between py-2">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full overflow-hidden flex-shrink-0">
-                      <Image
-                        src="/flags/United Kingdom.svg"
-                        alt="GBP"
-                        width={40}
-                        height={40}
-                        className="object-cover"
-                      />
-                    </div>
-                    <span className="text-base font-medium text-wise-content-primary">10,000.00 GBP</span>
-                  </div>
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <path d="M9 18l6-6-6-6" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                </div>
-
-                {/* USD Balance */}
-                <div className="flex items-center justify-between py-2">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full overflow-hidden flex-shrink-0">
-                      <Image
-                        src="/flags/United States.svg"
-                        alt="USD"
-                        width={40}
-                        height={40}
-                        className="object-cover"
-                      />
-                    </div>
-                    <span className="text-base font-medium text-wise-content-primary">2,500.00 USD</span>
-                  </div>
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <path d="M9 18l6-6-6-6" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                </div>
-
-                {/* EUR Balance */}
-                <div className="flex items-center justify-between py-2">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full overflow-hidden flex-shrink-0">
-                      <Image
-                        src="/flags/Euro.svg"
-                        alt="EUR"
-                        width={40}
-                        height={40}
-                        className="object-cover"
-                      />
-                    </div>
-                    <span className="text-base font-medium text-wise-content-primary">500.00 EUR</span>
-                  </div>
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <path d="M9 18l6-6-6-6" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                </div>
-              </div>
-            </div>
-
-            {/* Housemates Account */}
-            <div className="border border-wise-border-neutral rounded-2xl p-4 flex-shrink-0" style={{ width: '280px' }}>
-              <h4 className="text-base font-semibold text-wise-content-primary mb-3 text-left">Housemates</h4>
-              <div className="space-y-2">
-                {/* GBP Balance */}
-                <div className="flex items-center justify-between py-2">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full overflow-hidden flex-shrink-0">
-                      <Image
-                        src="/flags/United Kingdom.svg"
-                        alt="GBP"
-                        width={40}
-                        height={40}
-                        className="object-cover"
-                      />
-                    </div>
-                    <span className="text-base font-medium text-wise-content-primary">100.00 GBP</span>
-                  </div>
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <path d="M9 18l6-6-6-6" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                </div>
-
-                {/* USD Balance */}
-                <div className="flex items-center justify-between py-2">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full overflow-hidden flex-shrink-0">
-                      <Image
-                        src="/flags/United States.svg"
-                        alt="USD"
-                        width={40}
-                        height={40}
-                        className="object-cover"
-                      />
-                    </div>
-                    <span className="text-base font-medium text-wise-content-primary">50.00 USD</span>
-                  </div>
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <path d="M9 18l6-6-6-6" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                </div>
-              </div>
+            {/* Savings Card */}
+            <div className="flex-shrink-0">
+              <Image
+                src="/wallets/Savings-card@2x.png"
+                alt="Savings"
+                width={336}
+                height={211}
+                className="rounded-2xl"
+              />
             </div>
           </div>
         </div>
@@ -298,7 +143,7 @@ export function LaunchpadView({ onStartSend, direction = 'forward', onSwitchToNe
         </div>
 
         {/* Switch to New Customer Button */}
-        <div className="pt-4 pb-6 flex justify-center">
+        <div className="pb-32 flex justify-center">
           <Button variant="secondary-neutral" size="medium" onClick={onSwitchToNewCustomer || (() => console.log('clicked'))} className="bg-wise-background-neutral">
             Switch to new customer
           </Button>
@@ -338,6 +183,6 @@ export function LaunchpadView({ onStartSend, direction = 'forward', onSwitchToNe
         ]}
         layout="navigation"
       />
-    </motion.div>
+    </div>
   );
 }

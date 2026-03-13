@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
-import { X } from 'lucide-react';
+import { X, ArrowLeft } from 'lucide-react';
 import Image from 'next/image';
 import Button from './Button';
 import SearchInput from './SearchInput';
@@ -15,13 +15,15 @@ interface CountrySelectorViewProps {
   onCountrySelect: (country: Country) => void;
   onClose: () => void;
   animationDirection?: 'left' | 'right' | 'up' | 'down';
+  useBackIcon?: boolean;
+  disableAnimations?: boolean;
 }
 
 const POPULAR_COUNTRIES: Country[] = [
+  { code: 'GB', name: 'United Kingdom', flag: '/flags/United Kingdom.svg' },
+  { code: 'US', name: 'United States', flag: '/flags/United States.svg' },
   { code: 'FR', name: 'France', flag: '/flags/France.svg' },
   { code: 'DE', name: 'Germany', flag: '/flags/Germany.svg' },
-  { code: 'US', name: 'United States', flag: '/flags/United States.svg' },
-  { code: 'GB', name: 'United Kingdom', flag: '/flags/United Kingdom.svg' },
 ];
 
 const ALL_COUNTRIES: Country[] = [
@@ -67,7 +69,9 @@ const ALL_COUNTRIES: Country[] = [
 export const CountrySelectorView: React.FC<CountrySelectorViewProps> = ({
   onCountrySelect,
   onClose,
-  animationDirection = 'up'
+  animationDirection = 'up',
+  useBackIcon = false,
+  disableAnimations = false
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -130,7 +134,7 @@ export const CountrySelectorView: React.FC<CountrySelectorViewProps> = ({
       <motion.button
         key={country.code}
         onClick={() => isTappable && onCountrySelect(country)}
-        className={`w-full flex items-center gap-4 p-4 rounded-xl transition-colors ${
+        className={`w-full flex items-center gap-4 px-1 py-4 rounded-xl transition-colors ${
           isTappable ? 'hover:bg-wise-background-neutral cursor-pointer' : 'cursor-default'
         }`}
         whileHover={isTappable ? { scale: 1.02, transition: { duration: 0.2 } } : {}}
@@ -156,21 +160,26 @@ export const CountrySelectorView: React.FC<CountrySelectorViewProps> = ({
     <motion.div
       key="country-selector"
       className="absolute inset-0 bg-wise-background-screen flex flex-col z-50"
-      variants={slideVariants}
-      initial="hidden"
-      animate="visible"
-      exit="exit"
+      style={{ borderTopLeftRadius: '2.5rem', borderTopRightRadius: '2.5rem' }}
+      variants={disableAnimations ? {} : slideVariants}
+      initial={disableAnimations ? false : "hidden"}
+      animate={disableAnimations ? false : "visible"}
+      exit={disableAnimations ? false : "exit"}
     >
-      {/* Header - Close Button */}
+      {/* Header - Close/Back Button */}
       <div className="px-4 py-4 flex justify-start items-center flex-shrink-0">
         <Button variant="neutral-grey" size="medium" iconOnly onClick={onClose}>
-          <X className="h-6 w-6" />
+          {useBackIcon ? (
+            <ArrowLeft className="h-5 w-5" />
+          ) : (
+            <X className="h-6 w-6" />
+          )}
         </Button>
       </div>
 
       {/* Title - Left aligned */}
       <div className="px-4 pt-2 pb-4 text-left">
-        <h1 className="text-wise-content-primary font-semibold" style={{ fontFamily: 'Inter, sans-serif', fontSize: '1.75rem', lineHeight: '1.75rem', letterSpacing: '-0.021em', textTransform: 'none' }}>
+        <h1 className="text-wise-content-primary font-semibold" style={{ fontFamily: 'Inter, sans-serif', fontSize: '1.75rem', lineHeight: '2rem', letterSpacing: '-0.021em', textTransform: 'none' }}>
           Where do you want to send?
         </h1>
       </div>
@@ -219,7 +228,7 @@ export const CountrySelectorView: React.FC<CountrySelectorViewProps> = ({
           </div>
 
             <div className="mb-4">
-              <h3 className="text-xs font-semibold text-wise-content-tertiary uppercase tracking-wider mb-3 px-4">
+              <h3 className="text-xs font-semibold text-wise-content-tertiary uppercase tracking-wider mb-3">
                 Popular
               </h3>
               <div className="space-y-1">
@@ -229,7 +238,7 @@ export const CountrySelectorView: React.FC<CountrySelectorViewProps> = ({
 
             {/* All countries section */}
             <div>
-              <h3 className="text-xs font-semibold text-wise-content-tertiary uppercase tracking-wider mb-3 px-4">
+              <h3 className="text-xs font-semibold text-wise-content-tertiary uppercase tracking-wider mb-3">
                 All countries
               </h3>
               <div className="space-y-1">

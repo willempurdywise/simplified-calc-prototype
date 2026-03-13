@@ -392,7 +392,7 @@ export const HomeMainView = React.memo(function HomeMainView({
           )}
 
           {/* Switch to Existing Customer Button */}
-          <div className="pt-4 pb-6 flex justify-center">
+          <div className="pb-32 flex justify-center">
             <Button variant="secondary-neutral" size="medium" onClick={onSwitchToExistingCustomer || (() => console.log('clicked'))} className="bg-wise-background-neutral">
               Switch to existing customer
             </Button>

@@ -33,7 +33,7 @@ interface CalculatorReviewViewProps {
   initialShowAlphaKeyboard?: boolean;
   newCustomerMode?: boolean; // Show generic payment methods without bank details
   skipTooltips?: boolean; // Skip first-time tooltips for demo purposes
-  onAddRecipient?: () => void; // Callback for adding a new recipient
+  onAddRecipient?: (fee: number) => void; // Callback for adding a new recipient
   onSelectRecipientCurrency?: (context: 'from' | 'to') => void; // Callback for selecting recipient currency (new customer)
   // Reference props (optional, for external state management)
   referenceText?: string;
@@ -217,7 +217,11 @@ export function CalculatorReviewView({
 
   // Calculate fee - 0 for same-currency transfers to Wise recipients
   let fee: number;
-  if (isSameCurrency && recipient && isWiseRecipient(recipient)) {
+  if (isSameCurrency && fromCurrency === 'GBP' && toCurrency === 'GBP') {
+    // Always zero fees for GBP to GBP same-currency transfers
+    fee = 0;
+  } else if (isSameCurrency && recipient && isWiseRecipient(recipient)) {
+    // Zero fees for same-currency transfers to Wise recipients
     fee = 0;
   } else if (newCustomerMode && selectedNewCustomerMethod && parseFloat(fromAmount) > 0 && amount > 0) {
     fee = calculateNewCustomerFee(amount, selectedNewCustomerMethod.feePercent);
@@ -919,7 +923,7 @@ export function CalculatorReviewView({
 
   return (
     <motion.div
-      className="absolute inset-0 h-full bg-wise-background-screen flex flex-col overflow-hidden"
+      className="absolute inset-0 h-full bg-wise-background-screen flex flex-col overflow-y-auto"
       custom={direction}
       variants={variants}
       initial="enter"
@@ -1561,7 +1565,7 @@ export function CalculatorReviewView({
               {/* Arrival Time */}
               <div className="w-full flex items-center justify-between py-4">
                 <p className="text-sm font-semibold" style={{ color: '#454745' }}>Arrives in seconds</p>
-                <Button variant="neutral" size="small" onClick={() => setShowScheduleModal(true)}>
+                <Button variant="neutral" size="small" onClick={() => console.log('Schedule disabled')}>
                   <span style={{ color: '#163300' }}>Schedule</span>
                 </Button>
               </div>
@@ -2045,7 +2049,7 @@ export function CalculatorReviewView({
             size="large"
             onClick={() => {
               if (newCustomerMode && onAddRecipient) {
-                onAddRecipient();
+                onAddRecipient(fee);
               } else {
                 // Update quote with the calculated fee before passing
                 const updatedQuote = quote ? { ...quote, fee } : null;
@@ -2114,12 +2118,15 @@ export function CalculatorReviewView({
                     <span className="font-semibold text-wise-content-primary">{formatAmount(parseFloat(fromAmount) - fee, fromCurrency)}</span>
                   </div>
                 </div>
-                <div className="border-t border-wise-border-neutral pt-3">
-                  <div className="flex justify-between py-2">
-                    <span className="text-wise-content-secondary">Exchange rate</span>
-                    <span className="font-semibold text-wise-content-primary">1 {fromCurrency} = {exchangeRate.toFixed(4)} {toCurrency}</span>
+                {/* Exchange rate - hidden for same currency transfers */}
+                {fromCurrency !== toCurrency && (
+                  <div className="border-t border-wise-border-neutral pt-3">
+                    <div className="flex justify-between py-2">
+                      <span className="text-wise-content-secondary">Exchange rate</span>
+                      <span className="font-semibold text-wise-content-primary">1 {fromCurrency} = {exchangeRate.toFixed(4)} {toCurrency}</span>
+                    </div>
                   </div>
-                </div>
+                )}
                 <div className="flex justify-between py-4 bg-wise-interactive-neutral-grey-light rounded-xl px-4 mt-4">
                   <div>
                     <p className="font-bold text-wise-content-primary text-lg">Recipient gets</p>
@@ -2467,12 +2474,12 @@ export function CalculatorReviewView({
         )}
       </AnimatePresence>
 
-      {/* Existing customer tooltip overlay */}
-      <AnimatePresence>
+      {/* Existing customer tooltip overlay - HIDDEN (can be re-enabled later) */}
+      {/* <AnimatePresence>
         {showExistingCustomerTooltip && !newCustomerMode && (
           <>
             {/* Dark overlay with cutout */}
-            {paymentMethodRef.current && (
+            {/* {paymentMethodRef.current && (
               <motion.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
@@ -2502,10 +2509,10 @@ export function CalculatorReviewView({
                   <rect width="100%" height="100%" fill="rgba(0, 0, 0, 0.6)" mask="url(#spotlight-mask-existing)" />
                 </svg>
               </motion.div>
-            )}
+            )} */}
 
             {/* Tooltip */}
-            {paymentMethodRef.current && (
+            {/* {paymentMethodRef.current && (
               <motion.div
                 initial={{ opacity: 0, y: -10 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -2519,7 +2526,7 @@ export function CalculatorReviewView({
                 }}
               >
                 {/* Triangle pointer */}
-                <div
+                {/* <div
                   className="absolute w-0 h-0"
                   style={{
                     left: paymentMethodRef.current.offsetLeft + paymentMethodRef.current.offsetWidth / 2 - 8,
@@ -2538,9 +2545,9 @@ export function CalculatorReviewView({
                     borderRight: '8px solid transparent',
                     borderBottom: '8px solid white',
                   }}
-                />
+                /> */}
 
-                <div className="bg-white rounded-2xl p-4 shadow-lg border border-wise-border-neutral pointer-events-auto" style={{ width: '82%' }}>
+                {/* <div className="bg-white rounded-2xl p-4 shadow-lg border border-wise-border-neutral pointer-events-auto" style={{ width: '82%' }}>
                   <h3 className="text-base font-semibold text-wise-content-primary mb-2">
                     We've combined currency and payment method
                   </h3>
@@ -2558,10 +2565,10 @@ export function CalculatorReviewView({
                   </button>
                 </div>
               </motion.div>
-            )}
-          </>
+            )} */}
+          {/* </>
         )}
-      </AnimatePresence>
+      </AnimatePresence> */}
     </motion.div>
   );
 }
