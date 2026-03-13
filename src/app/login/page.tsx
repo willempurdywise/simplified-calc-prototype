@@ -45,6 +45,7 @@ export default function LoginPage() {
               alt="Wise"
               width={68}
               height={68}
+              priority
               style={{ filter: 'brightness(0) saturate(100%) invert(11%) sepia(17%) saturate(4208%) hue-rotate(78deg) brightness(95%) contrast(102%)' }}
             />
           </div>
@@ -52,7 +53,11 @@ export default function LoginPage() {
           {/* Title */}
           <h1
             className="font-wise font-extrabold text-wise-content-primary uppercase text-center pb-4"
-            style={{ fontSize: '52px', lineHeight: '0.85' }}
+            style={{
+              fontSize: '52px',
+              lineHeight: '0.85',
+              fontFamily: 'WiseSans, Inter, system-ui, sans-serif'
+            }}
           >
             SEND EXPERIENCE
           </h1>

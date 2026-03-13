@@ -215,17 +215,29 @@ export function CalculatorReviewView({
 
   const exchangeRate = quote?.rate || 1.3594;
 
-  // Calculate fee - 0 for same-currency transfers to Wise recipients
+  // Calculate fee based on payment method and currency
   let fee: number;
-  if (isSameCurrency && fromCurrency === 'GBP' && toCurrency === 'GBP') {
-    // Always zero fees for GBP to GBP same-currency transfers
-    fee = 0;
-  } else if (isSameCurrency && recipient && isWiseRecipient(recipient)) {
-    // Zero fees for same-currency transfers to Wise recipients
-    fee = 0;
+
+  // For same-currency transfers, check payment method type
+  if (isSameCurrency) {
+    const isWiseAccount = selectedPaymentMethod?.type === 'wise';
+    const isBankAccount = selectedPaymentMethod?.type === 'bank' || selectedPaymentMethod?.type === 'external';
+
+    if (fromCurrency === 'GBP' && toCurrency === 'GBP') {
+      // GBP -> GBP: zero fees for Wise account or bank account
+      fee = (isWiseAccount || isBankAccount) ? 0 : (quote?.fee || 1.44);
+    } else if (fromCurrency === 'USD' && toCurrency === 'USD') {
+      // USD -> USD: zero fees for Wise account only
+      fee = isWiseAccount ? 0 : (quote?.fee || 1.44);
+    } else {
+      // Other same-currency transfers: zero fees for Wise account
+      fee = isWiseAccount ? 0 : (quote?.fee || 1.44);
+    }
   } else if (newCustomerMode && selectedNewCustomerMethod && parseFloat(fromAmount) > 0 && amount > 0) {
+    // New customer mode with cross-currency transfer
     fee = calculateNewCustomerFee(amount, selectedNewCustomerMethod.feePercent);
   } else {
+    // Cross-currency transfers: standard fee
     fee = quote?.fee || 1.44;
   }
 
