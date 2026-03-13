@@ -7,9 +7,10 @@ import Image from 'next/image';
 interface LaunchpadViewProps {
   onStartSend: () => void;
   direction?: 'forward' | 'backward';
+  onSwitchToNewCustomer?: () => void;
 }
 
-export function LaunchpadView({ onStartSend, direction = 'forward' }: LaunchpadViewProps) {
+export function LaunchpadView({ onStartSend, direction = 'forward', onSwitchToNewCustomer }: LaunchpadViewProps) {
   return (
     <motion.div
       className="h-full bg-wise-background-screen flex flex-col overflow-y-auto absolute inset-0"
@@ -295,6 +296,15 @@ export function LaunchpadView({ onStartSend, direction = 'forward' }: LaunchpadV
           </div>
         </div>
       </div>
+
+      {/* Switch to New Customer Button */}
+      {onSwitchToNewCustomer && (
+        <div className="px-4 py-4 flex justify-center">
+          <Button variant="secondary-neutral" size="medium" onClick={onSwitchToNewCustomer}>
+            Switch to new customer
+          </Button>
+        </div>
+      )}
     </motion.div>
   );
 }

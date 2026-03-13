@@ -15,6 +15,7 @@ interface HomeMainViewProps {
   animationDirection: 'left' | 'right';
   isExiting?: boolean;
   disableInternalCountrySelector?: boolean;
+  onSwitchToExistingCustomer?: () => void;
 }
 
 export const HomeMainView = React.memo(function HomeMainView({
@@ -22,7 +23,8 @@ export const HomeMainView = React.memo(function HomeMainView({
   onNavigateTo,
   animationDirection,
   isExiting = false,
-  disableInternalCountrySelector = false
+  disableInternalCountrySelector = false,
+  onSwitchToExistingCustomer
 }: HomeMainViewProps) {
   const researchConfig = metaResearchService.getConfiguration();
   const balanceConfig = metaResearchService.getBalanceConfiguration();
@@ -425,6 +427,15 @@ export const HomeMainView = React.memo(function HomeMainView({
         ]}
         layout="navigation"
       />
+
+      {/* Switch to Existing Customer Button */}
+      {onSwitchToExistingCustomer && (
+        <div className="px-4 py-4 flex justify-center">
+          <Button variant="secondary-neutral" size="medium" onClick={onSwitchToExistingCustomer}>
+            Switch to existing customer
+          </Button>
+        </div>
+      )}
     </motion.div>
 
       <AnimatePresence mode="wait">

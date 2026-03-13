@@ -264,11 +264,25 @@ function SendFlowContent() {
                       }}
                       disableInternalCountrySelector={newCustomerMode}
                       animationDirection="left"
+                      onSwitchToExistingCustomer={() => {
+                        setNewCustomerMode(false);
+                        setDirection('backward');
+                        setCurrentStep('launchpad');
+                      }}
                     />
                   </div>
                 )}
                 {currentStep === 'launchpad' && (
-                  <LaunchpadView key="launchpad" onStartSend={handleStartSend} direction={direction} />
+                  <LaunchpadView
+                    key="launchpad"
+                    onStartSend={handleStartSend}
+                    direction={direction}
+                    onSwitchToNewCustomer={() => {
+                      setNewCustomerMode(true);
+                      setDirection('forward');
+                      setCurrentStep('home');
+                    }}
+                  />
                 )}
                 {currentStep === 'recipient' && (
                   <RecipientSelectionView
