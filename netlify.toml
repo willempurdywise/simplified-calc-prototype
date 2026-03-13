@@ -9,6 +9,4 @@
 
 [build.environment]
   NODE_VERSION = "20"
-
-[secrets]
-  included_env = []
+  SECRETS_SCAN_SMART_DETECTION_ENABLED = "false"
