@@ -295,16 +295,16 @@ export function LaunchpadView({ onStartSend, direction = 'forward', onSwitchToNe
             </div>
           </div>
         </div>
-      </div>
 
-      {/* Switch to New Customer Button */}
-      {onSwitchToNewCustomer && (
-        <div className="px-4 py-4 flex justify-center">
-          <Button variant="secondary-neutral" size="medium" onClick={onSwitchToNewCustomer}>
-            Switch to new customer
-          </Button>
-        </div>
-      )}
+        {/* Switch to New Customer Button */}
+        {onSwitchToNewCustomer && (
+          <div className="py-4 flex justify-center">
+            <Button variant="secondary-neutral" size="medium" onClick={onSwitchToNewCustomer} className="bg-wise-background-neutral">
+              Switch to new customer
+            </Button>
+          </div>
+        )}
+      </div>
     </motion.div>
   );
 }

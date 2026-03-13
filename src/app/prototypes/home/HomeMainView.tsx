@@ -391,6 +391,15 @@ export const HomeMainView = React.memo(function HomeMainView({
             />
           )}
         </div>
+
+        {/* Switch to Existing Customer Button */}
+        {onSwitchToExistingCustomer && (
+          <div className="py-4 flex justify-center">
+            <Button variant="secondary-neutral" size="medium" onClick={onSwitchToExistingCustomer} className="bg-wise-background-neutral">
+              Switch to existing customer
+            </Button>
+          </div>
+        )}
       </div>
 
       <Footer
@@ -427,15 +436,6 @@ export const HomeMainView = React.memo(function HomeMainView({
         ]}
         layout="navigation"
       />
-
-      {/* Switch to Existing Customer Button */}
-      {onSwitchToExistingCustomer && (
-        <div className="px-4 py-4 flex justify-center">
-          <Button variant="secondary-neutral" size="medium" onClick={onSwitchToExistingCustomer}>
-            Switch to existing customer
-          </Button>
-        </div>
-      )}
     </motion.div>
 
       <AnimatePresence mode="wait">
