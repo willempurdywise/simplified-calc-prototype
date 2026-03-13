@@ -62,8 +62,8 @@ export function LaunchpadView({ onStartSend, direction = 'forward', onSwitchToNe
         </div>
 
         {/* Wallet Cards Carousel */}
-        <div className="mb-6 -mx-4">
-          <div className="flex gap-4 overflow-x-visible pl-4">
+        <div className="mb-6 -mx-4 overflow-x-hidden">
+          <div className="flex gap-4 pl-4">
             {/* Account Card */}
             <div className="flex-shrink-0">
               <Image
