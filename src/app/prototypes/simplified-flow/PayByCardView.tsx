@@ -76,7 +76,7 @@ export function PayByCardView({
       {/* Loading coin overlay */}
       {showLoadingCoin && (
         <div className="absolute inset-0 bg-wise-background-screen flex items-center justify-center z-50" style={{ borderTopLeftRadius: '2.5rem', borderTopRightRadius: '2.5rem' }}>
-          <Image src="/icons/loading-coin.gif" alt="Loading" width={72} height={72} />
+          <Image src="/icons/loading-coin.gif" alt="Loading" width={72} height={72} unoptimized />
         </div>
       )}
 

@@ -142,6 +142,7 @@ export function PaymentReviewView({
             alt="Loading"
             width={72}
             height={72}
+            unoptimized
           />
         </div>
       )}
