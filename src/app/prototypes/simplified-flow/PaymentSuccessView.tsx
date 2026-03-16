@@ -22,7 +22,7 @@ export function PaymentSuccessView({
     <motion.div
       key="payment-success"
       className="h-full bg-wise-green-forest flex flex-col"
-      initial={{ y: 0 }}
+      initial={{ y: '100%' }}
       animate={{ y: 0 }}
       exit={{ y: '100%' }}
       transition={{ duration: 0.3, ease: [0.4, 0, 0.2, 1] }}
@@ -40,7 +40,16 @@ export function PaymentSuccessView({
 
       {/* Main Content - Flexbox centered between header and button */}
       <div className="flex-1 flex items-center justify-center">
-        <div className="flex flex-col items-center gap-4 w-full px-8">
+        <motion.div
+          className="flex flex-col items-center gap-4 w-full px-8"
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{
+            duration: 0.4,
+            ease: [0.4, 0, 0.2, 1],
+            delay: 0.2
+          }}
+        >
           {/* Confetti Illustration */}
           <div className="w-[248px] h-[248px] flex items-center justify-center p-6 mx-auto">
             <div className="relative w-full h-full">
@@ -62,7 +71,7 @@ export function PaymentSuccessView({
               It's with {recipientName}. That money moved 3000 miles in 3 seconds!
             </p>
           </div>
-        </div>
+        </motion.div>
       </div>
 
       {/* Done Button */}

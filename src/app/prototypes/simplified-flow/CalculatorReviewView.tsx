@@ -218,14 +218,18 @@ export function CalculatorReviewView({
   // Calculate fee based on payment method and currency
   let fee: number;
 
-  // For same-currency transfers, check payment method type
-  if (isSameCurrency) {
-    const isWiseAccount = selectedPaymentMethod?.type === 'wise';
-    const isBankAccount = selectedPaymentMethod?.type === 'bank' || selectedPaymentMethod?.type === 'external';
+  const isWiseAccount = selectedPaymentMethod?.type === 'wise';
+  const isWiseRecipientTransfer = recipient && isWiseRecipient(recipient);
 
+  // Special rule: Wise account to Wise recipient is always free (any currency)
+  if (isWiseAccount && isWiseRecipientTransfer) {
+    fee = 0;
+  }
+  // For same-currency transfers, check payment method type
+  else if (isSameCurrency) {
     if (fromCurrency === 'GBP' && toCurrency === 'GBP') {
-      // GBP -> GBP: zero fees for Wise account or bank account
-      fee = (isWiseAccount || isBankAccount) ? 0 : (quote?.fee || 1.44);
+      // GBP -> GBP: zero fees for Wise account only
+      fee = isWiseAccount ? 0 : (quote?.fee || 1.44);
     } else if (fromCurrency === 'USD' && toCurrency === 'USD') {
       // USD -> USD: zero fees for Wise account only
       fee = isWiseAccount ? 0 : (quote?.fee || 1.44);
@@ -319,10 +323,10 @@ export function CalculatorReviewView({
         const container = scrollContainerRef.current;
 
         if (container) {
-          // For cross-currency 'to' input on small screens, scroll up 100px
+          // For cross-currency 'to' input on small screens, scroll up 32px
           if (!isSameCurrency && focusedInput === 'to' && window.innerHeight < 800) {
             container.scrollTo({
-              top: 100,
+              top: 32,
               behavior: 'smooth'
             });
           } else {

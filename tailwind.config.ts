@@ -104,7 +104,7 @@ const config: Config = {
       fontFamily: {
         'header': ['Inter', 'Inter-Fallback', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'Helvetica Neue', 'Arial', 'sans-serif'],
         'body': ['Inter', 'Inter-Fallback', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'Helvetica Neue', 'Arial', 'sans-serif'],
-        'wise': ['WiseSans', 'Inter', 'Inter-Fallback', 'system-ui', 'sans-serif'],
+        'wise': ['var(--font-wise)', 'WiseSans', 'Inter', 'Inter-Fallback', 'system-ui', 'sans-serif'],
       },
     },
   },
