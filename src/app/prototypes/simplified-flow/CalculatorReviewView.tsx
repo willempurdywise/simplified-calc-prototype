@@ -526,7 +526,7 @@ export function CalculatorReviewView({
           setShowPaymentMethodSkeleton(false);
         } else {
           // Existing customer mode: determine if we should auto-select
-          const shouldAutoSelect = !hasManualSelection || currencyChanged;
+          const shouldAutoSelect = !hasManualSelection;
           const currentMethod = getPaymentMethodById(selectedPaymentMethodId);
           const isWiseBalance = currentMethod?.type === 'wise';
           const wiseBalance = WISE_BALANCES[fromCurrency] || 0;
@@ -598,7 +598,7 @@ export function CalculatorReviewView({
       }
 
       // Existing customer mode: check if we should auto-select a different method
-      const shouldAutoSelect = !hasManualSelection || currencyChanged;
+      const shouldAutoSelect = !hasManualSelection;
       const currentMethod = getPaymentMethodById(selectedPaymentMethodId);
       const isWiseBalance = currentMethod?.type === 'wise';
       const wiseBalance = WISE_BALANCES[fromCurrency] || 0;
@@ -1422,14 +1422,6 @@ export function CalculatorReviewView({
                   {recipient?.name && (
                     <>
                       <span className="text-sm font-semibold text-wise-content-primary">{truncateName(recipient.name)}</span>
-                      <div className="w-[2px] h-[2px] rounded-full bg-wise-content-secondary flex-shrink-0" style={{ opacity: 0.6 }}></div>
-                    </>
-                  )}
-                  {newCustomerMode && !recipient && selectedCountry && (
-                    <>
-                      <span className="text-sm font-semibold text-wise-content-primary">
-                        {selectedCountry.name.length > 16 ? selectedCountry.name.substring(0, 16) + '...' : selectedCountry.name}
-                      </span>
                       <div className="w-[2px] h-[2px] rounded-full bg-wise-content-secondary flex-shrink-0" style={{ opacity: 0.6 }}></div>
                     </>
                   )}

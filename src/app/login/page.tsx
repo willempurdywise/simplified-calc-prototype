@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import Image from 'next/image';
 import Button from '../components/Button';
 
 export default function LoginPage() {
@@ -40,14 +39,9 @@ export default function LoginPage() {
         <div className="flex flex-col items-center gap-[18px]">
           {/* Wise Fast Flag Logo */}
           <div className="w-[100px] h-[100px] bg-wise-green-bright rounded-[25px] flex items-center justify-center">
-            <Image
-              src="/wise-forest.svg"
-              alt="Wise"
-              width={68}
-              height={68}
-              priority
-              unoptimized
-            />
+            <svg width="68" height="68" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M3 24.07L11.2794 14.3304H11.277L6.2441 5.5H33.625L23.0269 34.8015H17.0213L25.7983 10.4911H14.4763L16.994 14.8514L16.9815 14.9715L13.1105 19.477H19.4445L17.7826 24.07H3Z" fill="#163300"/>
+            </svg>
           </div>
 
           {/* Title */}
