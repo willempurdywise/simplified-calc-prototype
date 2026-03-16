@@ -5,9 +5,16 @@ import { motion, AnimatePresence } from 'motion/react';
 import { CurrencySelector } from '../../components/CurrencySelector';
 import { CountrySelectorView } from '../../components/CountrySelectorView';
 
+interface Country {
+  code: string;
+  name: string;
+  flag: string;
+  currency: string;
+}
+
 interface NewCustomerSetupViewProps {
   onClose: () => void;
-  onComplete: (currency: string) => void;
+  onComplete: (currency: string, country: Country) => void;
 }
 
 type Step = 'currency' | 'country';
@@ -19,6 +26,7 @@ export function NewCustomerSetupView({
   const [currentStep, setCurrentStep] = useState<Step>('currency');
   const [direction, setDirection] = useState<'forward' | 'backward'>('forward');
   const [selectedCurrency, setSelectedCurrency] = useState<string>('');
+  const [selectedCountry, setSelectedCountry] = useState<Country | null>(null);
 
   const springTransition = {
     type: "spring" as const,
@@ -73,9 +81,36 @@ export function NewCustomerSetupView({
     setCurrentStep('country');
   };
 
+  const handleCountryChange = (country: Country) => {
+    console.log('Country changed:', country);
+    setSelectedCountry(country);
+    // Update currency when country changes
+    setSelectedCurrency(country.currency);
+  };
+
   const handleCountrySelect = (country: { code: string; name: string; flag: string }) => {
     console.log('Country selected:', country.code, 'Currency to pass:', selectedCurrency);
-    onComplete(selectedCurrency);
+
+    // Map country to currency
+    const countryCurrencyMap: { [key: string]: string } = {
+      'GB': 'GBP',
+      'US': 'USD',
+      'FR': 'EUR',
+      'DE': 'EUR',
+    };
+
+    const countryCurrency = countryCurrencyMap[country.code] || selectedCurrency;
+
+    // Convert to Country type with currency
+    const countryWithCurrency: Country = {
+      code: country.code,
+      name: country.name,
+      flag: country.flag,
+      currency: countryCurrency
+    };
+
+    console.log('Completing with country:', countryWithCurrency);
+    onComplete(countryCurrency, countryWithCurrency);
   };
 
   return (

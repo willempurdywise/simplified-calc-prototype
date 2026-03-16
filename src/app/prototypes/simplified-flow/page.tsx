@@ -56,6 +56,7 @@ function SendFlowContent() {
   const [showPayByCardModal, setShowPayByCardModal] = useState(false);
   const [payByCardDirection, setPayByCardDirection] = useState<'forward' | 'backward'>('forward');
   const [showNewCustomerSetup, setShowNewCustomerSetup] = useState(false);
+  const [selectedCountryForCalculator, setSelectedCountryForCalculator] = useState<{ code: string; name: string; flag: string; currency: string } | null>(null);
 
   const handleStartSend = () => {
     setDirection('forward');
@@ -179,10 +180,12 @@ function SendFlowContent() {
     setShowNewCustomerSetup(false);
   };
 
-  const handleNewCustomerSetupComplete = (currency: string) => {
+  const handleNewCustomerSetupComplete = (currency: string, country: { code: string; name: string; flag: string; currency: string }) => {
+    console.log('Setup complete with currency:', currency, 'and country:', country);
     setShowNewCustomerSetup(false);
     setNewCustomerMode(true);
     setSelectedRecipient(null); // Clear any existing recipient for new customer flow
+    setSelectedCountryForCalculator(country); // Store the country for calculator
     setToCurrency(currency);
     setFromCurrency('GBP');
     setFromAmount('0');
@@ -408,6 +411,7 @@ function SendFlowContent() {
                     selectedCurrencyFromSelector={tempSelectedCurrency}
                     shouldReopenPaymentSelector={shouldReopenPaymentSelector}
                     onPaymentSelectorReopened={() => setShouldReopenPaymentSelector(false)}
+                    selectedCountry={selectedCountryForCalculator}
                   />
                 )}
                 {currentStep === 'review' && (
@@ -516,6 +520,13 @@ function SendFlowContent() {
                     }}
                     onClose={() => {
                       setShowCurrencySelectorOverlay(false);
+                    }}
+                    showCountrySelector={newCustomerMode && currencySelectorContext === 'to'}
+                    selectedCountry={selectedCountryForCalculator}
+                    onCountryChange={(country) => {
+                      console.log('Country changed in calculator:', country);
+                      setSelectedCountryForCalculator(country);
+                      setToCurrency(country.currency);
                     }}
                   />
                 )}

@@ -16,7 +16,7 @@ export default function YoungExplorerCard({ onDismiss, onGetCard }: YoungExplore
       style={{ backgroundColor: '#260a2f' }}
     >
       {/* Background Image */}
-      <div className="absolute flex h-[492px] items-center justify-center left-[-16px] top-[61px] w-[643px]">
+      <div className="absolute flex h-[492px] items-center justify-center left-[-100px] top-[61px] w-[643px]">
         <div className="rotate-[5.69deg]">
           <div className="h-[435px] relative w-[603px]">
             <img
@@ -63,13 +63,16 @@ export default function YoungExplorerCard({ onDismiss, onGetCard }: YoungExplore
 
       {/* Get a card Button */}
       <div className="absolute bottom-4 right-4 z-20">
-        <Button
-          variant="secondary-neutral"
-          size="medium"
+        <button
           onClick={onGetCard}
+          className="px-4 py-2 rounded-full font-semibold backdrop-blur-md transition-all"
+          style={{
+            backgroundColor: 'rgba(255, 255, 255, 0.3)',
+            color: '#260a2f'
+          }}
         >
           Get a card
-        </Button>
+        </button>
       </div>
     </div>
   );

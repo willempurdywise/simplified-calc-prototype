@@ -44,6 +44,7 @@ interface CalculatorReviewViewProps {
   selectedCurrencyFromSelector?: string; // Currency selected from the currency selector overlay
   shouldReopenPaymentSelector?: boolean; // Flag to reopen payment selector after currency change
   onPaymentSelectorReopened?: () => void; // Callback when payment selector is reopened
+  selectedCountry?: { code: string; name: string; flag: string; currency: string } | null; // Selected country for new customer mode
 }
 
 export function CalculatorReviewView({
@@ -76,6 +77,7 @@ export function CalculatorReviewView({
   selectedCurrencyFromSelector,
   shouldReopenPaymentSelector,
   onPaymentSelectorReopened,
+  selectedCountry,
 }: CalculatorReviewViewProps) {
   const [focusedInput, setFocusedInput] = useState<'from' | 'to'>('from');
   const [quote, setQuote] = useState<WiseQuote | null>(null);
@@ -1420,6 +1422,14 @@ export function CalculatorReviewView({
                   {recipient?.name && (
                     <>
                       <span className="text-sm font-semibold text-wise-content-primary">{truncateName(recipient.name)}</span>
+                      <div className="w-[2px] h-[2px] rounded-full bg-wise-content-secondary flex-shrink-0" style={{ opacity: 0.6 }}></div>
+                    </>
+                  )}
+                  {newCustomerMode && !recipient && selectedCountry && (
+                    <>
+                      <span className="text-sm font-semibold text-wise-content-primary">
+                        {selectedCountry.name.length > 16 ? selectedCountry.name.substring(0, 16) + '...' : selectedCountry.name}
+                      </span>
                       <div className="w-[2px] h-[2px] rounded-full bg-wise-content-secondary flex-shrink-0" style={{ opacity: 0.6 }}></div>
                     </>
                   )}
