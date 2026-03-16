@@ -10,6 +10,7 @@ import { getPaymentMethodById } from '@/app/utils/paymentMethodData';
 import { getDefaultPaymentMethod, WISE_BALANCES } from '@/app/utils/paymentMethodSelection';
 import { getDefaultNewCustomerPaymentMethod, calculateNewCustomerFee, formatDeliveryTime, getAllNewCustomerPaymentMethods } from '@/app/utils/newCustomerPaymentRules';
 import AlertMessage from '@/app/components/AlertMessage';
+import { Toast } from '@/app/components/Toast';
 
 interface CalculatorReviewViewProps {
   direction?: 'forward' | 'backward';
@@ -119,6 +120,10 @@ export function CalculatorReviewView({
   const [showPaymentSwitchNotification, setShowPaymentSwitchNotification] = useState(false);
   const [paymentSwitchMessage, setPaymentSwitchMessage] = useState('');
   const [paymentSwitchVariant, setPaymentSwitchVariant] = useState<'neutral' | 'positive' | 'warning'>('positive');
+
+  // Toast state
+  const [showToast, setShowToast] = useState(false);
+  const [toastMessage, setToastMessage] = useState('');
 
   // Auto-focus reference input when alpha keyboard opens
   useEffect(() => {
@@ -442,13 +447,14 @@ export function CalculatorReviewView({
       }
 
       if (showNotification) {
-        setPaymentSwitchVariant(notificationVariant);
-        setPaymentSwitchMessage(notificationMessage);
-        setShowPaymentSwitchNotification(true);
+        // Show toast
+        setToastMessage(notificationMessage);
+        setShowToast(true);
 
+        // Auto-dismiss after 3 seconds
         setTimeout(() => {
-          setShowPaymentSwitchNotification(false);
-        }, 4000);
+          setShowToast(false);
+        }, 3000);
       }
 
       // Hide skeleton and show payment method
@@ -541,14 +547,18 @@ export function CalculatorReviewView({
               const switchingToBalance = newMethod?.type === 'wise';
               const switchingFromBalance = previousMethod?.type === 'wise';
 
-              let notificationMessage = 'Payment method updated';
+              const methodDisplayName = newMethod?.type === 'wise'
+                ? `Wise balance - ${newMethod.paymentMethodName}`
+                : newMethod?.bankName || 'payment method';
+
+              let notificationMessage = `Payment method updated to ${methodDisplayName}`;
               let notificationVariant: 'positive' | 'neutral' = 'positive';
 
               if (switchingToBalance) {
-                notificationMessage = 'Wise balance applied';
+                notificationMessage = `Payment method updated to ${methodDisplayName}`;
                 notificationVariant = 'positive';
               } else if (switchingFromBalance || hasInsufficientBalance) {
-                notificationMessage = 'Payment method updated';
+                notificationMessage = `Payment method updated to ${methodDisplayName}`;
                 notificationVariant = 'neutral';
               }
 
@@ -614,14 +624,18 @@ export function CalculatorReviewView({
           const switchingToBalance = newMethod?.type === 'wise';
           const switchingFromBalance = previousMethod?.type === 'wise';
 
-          let notificationMessage = 'Payment method updated';
+          const methodDisplayName = newMethod?.type === 'wise'
+            ? `Wise balance - ${newMethod.paymentMethodName}`
+            : newMethod?.bankName || 'payment method';
+
+          let notificationMessage = `Payment method updated to ${methodDisplayName}`;
           let notificationVariant: 'positive' | 'neutral' = 'positive';
 
           if (switchingToBalance) {
-            notificationMessage = 'Wise balance applied';
+            notificationMessage = `Payment method updated to ${methodDisplayName}`;
             notificationVariant = 'positive';
           } else if (switchingFromBalance || hasInsufficientBalance) {
-            notificationMessage = 'Payment method updated';
+            notificationMessage = `Payment method updated to ${methodDisplayName}`;
             notificationVariant = 'neutral';
           }
 
@@ -1650,6 +1664,16 @@ export function CalculatorReviewView({
         {showKeyboard && <div style={{ height: '420px', flexShrink: 0 }} />}
       </div>
 
+      {/* Toast - positioned above keyboard when open, or at bottom over continue button when closed */}
+      <div
+        className="absolute left-0 right-0 z-40 pointer-events-none"
+        style={{
+          bottom: showKeyboard ? '336px' : '16px'
+        }}
+      >
+        <Toast text={toastMessage} isVisible={showToast} />
+      </div>
+
       {/* iOS-Style Keyboard - Slides down when Hide is pressed */}
       <AnimatePresence>
         {showKeyboard && (
@@ -2396,9 +2420,9 @@ export function CalculatorReviewView({
         )}
       </AnimatePresence>
 
-      {/* First-time tooltip overlay */}
+      {/* First-time tooltip overlay - HIDDEN for new customer mode */}
       <AnimatePresence>
-        {showFirstTimeTooltip && newCustomerMode && (
+        {showFirstTimeTooltip && false && (
           <>
             {/* Dark overlay with cutout */}
             {paymentMethodRef.current && (

@@ -209,7 +209,7 @@ export const CurrencySelector: React.FC<CurrencySelectorProps> = ({
 
       {/* Country Selector Section - Only show when showCountrySelector is true */}
       {showCountrySelector && selectedCountry && (
-        <div className="px-4 pb-4">
+        <div className="px-4 pb-4 pt-2">
           <p className="text-xs font-semibold text-wise-content-tertiary uppercase tracking-wider mb-3">
             Country sending to
           </p>
