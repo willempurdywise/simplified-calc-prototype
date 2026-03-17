@@ -28,7 +28,7 @@ export function Toast({ text, isVisible }: ToastProps) {
         }}
       >
         <p
-          className="text-white text-base font-normal leading-[1.55] tracking-[-0.006em]"
+          className="text-white text-sm font-normal leading-[1.55] tracking-[-0.006em]"
           style={{
             display: '-webkit-box',
             WebkitLineClamp: 2,
