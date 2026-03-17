@@ -1058,11 +1058,13 @@ export function CalculatorReviewView({
           minHeight: 0,
           overflowY: 'auto',
           WebkitOverflowScrolling: 'touch',
-          overscrollBehavior: 'contain'
+          overscrollBehavior: 'contain',
+          position: 'relative',
+          zIndex: 0
         }}
       >
         {/* Amount Display - Always Visible */}
-        <div className="px-4 pt-4 pb-6 z-10">
+        <div className="px-4 pt-4 pb-6">
         {/* You Send - Label and Payment Method (always visible) */}
         <div className="mb-4">
           <div className="flex items-center gap-4">
@@ -1097,7 +1099,7 @@ export function CalculatorReviewView({
                   backgroundClip: isPaymentMethodLoading ? 'padding-box, border-box' : undefined,
                   backgroundSize: isPaymentMethodLoading ? '100% 100%, 200% 100%' : undefined,
                   animation: isPaymentMethodLoading ? 'shimmer-rotate 2s ease-in-out infinite' : undefined,
-                  zIndex: showFirstTimeTooltip ? 51 : 'auto',
+                  zIndex: showFirstTimeTooltip ? 51 : 10,
                 }}
               >
                 {showPaymentMethod ? (
