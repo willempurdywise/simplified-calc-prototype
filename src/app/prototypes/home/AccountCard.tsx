@@ -61,8 +61,8 @@ export default function AccountCard({
 
   return (
     <div className={`relative ${className}`}>
-      <div 
-        className="rounded-[20px] p-4 mb-2 flex items-start justify-between"
+      <div
+        className="rounded-[20px] p-2 mb-2 flex items-start justify-between"
         style={getBackgroundStyle()}
       >
         {isMainAccount && (
@@ -84,7 +84,7 @@ export default function AccountCard({
         />
       </div>
 
-      <div className="bg-white rounded-[20px] p-4 border border-wise-border-neutral relative -mt-6 pt-6">
+      <div className="bg-white rounded-[20px] p-2 border border-wise-border-neutral relative -mt-6 pt-6">
         <div className="flex items-start justify-between mb-4 gap-3">
           <div className="min-w-0 flex-1">
             <h3 className="text-wise-content-primary font-semibold" style={{ fontSize: '1.25rem', lineHeight: '1.75rem' }}>

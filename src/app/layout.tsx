@@ -23,7 +23,7 @@ export default function RootLayout({
   return (
     <html lang="en" className={wiseSans.variable}>
       <head>
-        <link rel="preload" href="/illos/Confetti • Personal.png" as="image" />
+        <link rel="preload" href="/illos/confetti-personal.png" as="image" />
       </head>
       <body className="antialiased">
         {children}

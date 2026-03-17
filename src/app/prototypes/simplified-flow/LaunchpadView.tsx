@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { UserRound, Eye, ChartColumnIncreasing, Home, CreditCard, Users, Repeat } from 'lucide-react';
 import Button from '@/app/components/Button';
 import Footer from '@/app/components/Footer';
@@ -11,6 +11,78 @@ interface LaunchpadViewProps {
 }
 
 export function LaunchpadView({ onStartSend, direction = 'forward', onSwitchToNewCustomer }: LaunchpadViewProps) {
+  const [activeIndex, setActiveIndex] = useState(0);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const isDraggingRef = useRef(false);
+  const startXRef = useRef(0);
+  const scrollLeftRef = useRef(0);
+  const wallets = ['Account', 'Savings', 'Housemates'];
+
+  useEffect(() => {
+    const scrollContainer = scrollContainerRef.current;
+    if (!scrollContainer) return;
+
+    const handleScroll = () => {
+      const scrollLeft = scrollContainer.scrollLeft;
+      const cardWidth = 332 + 12; // Card width + gap
+      const index = Math.round(scrollLeft / cardWidth);
+      setActiveIndex(Math.max(0, Math.min(index, wallets.length - 1)));
+    };
+
+    scrollContainer.addEventListener('scroll', handleScroll);
+    return () => scrollContainer.removeEventListener('scroll', handleScroll);
+  }, [wallets.length]);
+
+  // Mouse drag functionality
+  useEffect(() => {
+    const scrollContainer = scrollContainerRef.current;
+    if (!scrollContainer) return;
+
+    const handleMouseDown = (e: MouseEvent) => {
+      isDraggingRef.current = true;
+      startXRef.current = e.pageX - scrollContainer.offsetLeft;
+      scrollLeftRef.current = scrollContainer.scrollLeft;
+      scrollContainer.style.cursor = 'grabbing';
+      scrollContainer.style.scrollBehavior = 'auto';
+    };
+
+    const handleMouseLeave = () => {
+      isDraggingRef.current = false;
+      scrollContainer.style.cursor = 'grab';
+    };
+
+    const handleMouseUp = () => {
+      if (isDraggingRef.current) {
+        isDraggingRef.current = false;
+        scrollContainer.style.cursor = 'grab';
+        // Re-enable snap scrolling after a brief delay
+        setTimeout(() => {
+          scrollContainer.style.scrollBehavior = 'smooth';
+        }, 50);
+      }
+    };
+
+    const handleMouseMove = (e: MouseEvent) => {
+      if (!isDraggingRef.current) return;
+      e.preventDefault();
+      const x = e.pageX - scrollContainer.offsetLeft;
+      const walk = (x - startXRef.current) * 1.5; // Scroll speed multiplier
+      scrollContainer.scrollLeft = scrollLeftRef.current - walk;
+    };
+
+    scrollContainer.addEventListener('mousedown', handleMouseDown);
+    scrollContainer.addEventListener('mouseleave', handleMouseLeave);
+    scrollContainer.addEventListener('mouseup', handleMouseUp);
+    scrollContainer.addEventListener('mousemove', handleMouseMove);
+
+    return () => {
+      scrollContainer.removeEventListener('mousedown', handleMouseDown);
+      scrollContainer.removeEventListener('mouseleave', handleMouseLeave);
+      scrollContainer.removeEventListener('mouseup', handleMouseUp);
+      scrollContainer.removeEventListener('mousemove', handleMouseMove);
+    };
+  }, []);
+
   return (
     <div
       className="h-full bg-wise-background-screen flex flex-col overflow-hidden absolute inset-0"
@@ -62,29 +134,75 @@ export function LaunchpadView({ onStartSend, direction = 'forward', onSwitchToNe
         </div>
 
         {/* Wallet Cards Carousel */}
-        <div className="mb-6 -mx-4 overflow-x-hidden">
-          <div className="flex gap-4 pl-4">
-            {/* Account Card */}
-            <div className="flex-shrink-0">
-              <Image
-                src="/wallets/Account-card@2x.png"
-                alt="Account"
-                width={336}
-                height={211}
-                className="rounded-2xl"
-              />
-            </div>
+        <div className="mb-2 -mx-4">
+          <div
+            ref={scrollContainerRef}
+            className="overflow-x-auto scrollbar-hide"
+            style={{
+              scrollBehavior: 'smooth',
+              WebkitOverflowScrolling: 'touch',
+              cursor: 'grab',
+              userSelect: 'none',
+              scrollSnapType: 'x mandatory',
+              scrollPaddingLeft: '16px',
+              scrollPaddingRight: '16px',
+              paddingLeft: '16px',
+              paddingRight: '16px'
+            }}
+          >
+            <div className="flex gap-3">
+              {/* Account Card */}
+              <div className="flex-shrink-0" style={{ scrollSnapAlign: 'start' }}>
+                <Image
+                  src="/wallets/Account-card@2x.png"
+                  alt="Account"
+                  width={332}
+                  height={207}
+                  className="rounded-2xl pointer-events-none"
+                  draggable={false}
+                />
+              </div>
 
-            {/* Savings Card */}
-            <div className="flex-shrink-0">
-              <Image
-                src="/wallets/Savings-card@2x.png"
-                alt="Savings"
-                width={336}
-                height={211}
-                className="rounded-2xl"
-              />
+              {/* Savings Card */}
+              <div className="flex-shrink-0" style={{ scrollSnapAlign: 'center' }}>
+                <Image
+                  src="/wallets/Savings-card@2x.png"
+                  alt="Savings"
+                  width={332}
+                  height={207}
+                  className="rounded-2xl pointer-events-none"
+                  draggable={false}
+                />
+              </div>
+
+              {/* Housemates Card */}
+              <div className="flex-shrink-0" style={{ scrollSnapAlign: 'start' }}>
+                <Image
+                  src="/wallets/Housemates-jar@2x.png"
+                  alt="Housemates"
+                  width={332}
+                  height={207}
+                  className="rounded-2xl pointer-events-none"
+                  draggable={false}
+                />
+              </div>
             </div>
+          </div>
+
+          {/* Pagination Dots */}
+          <div className="flex justify-center gap-2 mt-4 mb-4">
+            {wallets.map((_, index) => (
+              <div
+                key={index}
+                className="transition-all duration-200"
+                style={{
+                  width: activeIndex === index ? '8px' : '6px',
+                  height: activeIndex === index ? '8px' : '6px',
+                  borderRadius: '50%',
+                  backgroundColor: activeIndex === index ? '#37383A' : '#C4C8CC'
+                }}
+              />
+            ))}
           </div>
         </div>
 

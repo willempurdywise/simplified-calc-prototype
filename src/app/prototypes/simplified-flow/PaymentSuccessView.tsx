@@ -54,10 +54,11 @@ export function PaymentSuccessView({
           <div className="w-[248px] h-[248px] flex items-center justify-center p-6 mx-auto">
             <div className="relative w-full h-full">
               <Image
-                src="/illos/Confetti • Personal.png"
+                src="/illos/confetti-personal.png"
                 alt="Success"
                 fill
                 className="object-contain"
+                priority
               />
             </div>
           </div>
@@ -68,7 +69,7 @@ export function PaymentSuccessView({
               All sent
             </h1>
             <p className="text-base font-normal leading-6 tracking-[-0.08px] w-full" style={{ color: '#E8EBE6' }}>
-              It's with {recipientName}. That money moved 3000 miles in 3 seconds!
+              It's with {recipientName}. Lightning fast, just like that!
             </p>
           </div>
         </motion.div>

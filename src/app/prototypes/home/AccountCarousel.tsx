@@ -85,8 +85,10 @@ export default function AccountCarousel({ onTotalBalanceChange, animationDirecti
   const [cardWidth, setCardWidth] = useState(0);
   const [accounts, setAccounts] = useState<Account[]>(getBaseAccounts());
   const [isUpdating, setIsUpdating] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(0);
   const containerRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
   const researchConfig = metaResearchService.getConfiguration();
   const balanceConfig = metaResearchService.getBalanceConfiguration();
 
@@ -200,9 +202,25 @@ export default function AccountCarousel({ onTotalBalanceChange, animationDirecti
     return () => window.removeEventListener('resize', updateCardWidth);
   }, []);
 
+  // Track scroll position to update active dot
+  useEffect(() => {
+    const scrollContainer = scrollContainerRef.current;
+    if (!scrollContainer) return;
+
+    const handleScroll = () => {
+      const scrollLeft = scrollContainer.scrollLeft;
+      const cardWidthWithGap = cardWidth + 16; // 16px gap between cards
+      const index = Math.round(scrollLeft / cardWidthWithGap);
+      setActiveIndex(Math.max(0, Math.min(index, accounts.length - 1)));
+    };
+
+    scrollContainer.addEventListener('scroll', handleScroll);
+    return () => scrollContainer.removeEventListener('scroll', handleScroll);
+  }, [cardWidth, accounts.length]);
+
   return (
     <div ref={containerRef} className="relative w-full mb-6">
-      <div className="overflow-x-auto scrollbar-hide">
+      <div ref={scrollContainerRef} className="overflow-x-auto scrollbar-hide">
         <div className="flex gap-4 pb-2">
           {accounts.map((account, index) => {
             const accountTotal = calculateAccountTotal(account.currencies);
@@ -232,6 +250,22 @@ export default function AccountCarousel({ onTotalBalanceChange, animationDirecti
             );
           })}
         </div>
+      </div>
+
+      {/* Pagination Dots */}
+      <div className="flex justify-center gap-2 mt-4">
+        {accounts.map((_, index) => (
+          <div
+            key={index}
+            className="transition-all duration-200"
+            style={{
+              width: activeIndex === index ? '8px' : '6px',
+              height: activeIndex === index ? '8px' : '6px',
+              borderRadius: '50%',
+              backgroundColor: activeIndex === index ? '#37383A' : '#C4C8CC'
+            }}
+          />
+        ))}
       </div>
     </div>
   );
