@@ -57,6 +57,7 @@ function SendFlowContent() {
   const [payByCardDirection, setPayByCardDirection] = useState<'forward' | 'backward'>('forward');
   const [showNewCustomerSetup, setShowNewCustomerSetup] = useState(false);
   const [selectedCountryForCalculator, setSelectedCountryForCalculator] = useState<{ code: string; name: string; flag: string; currency: string } | null>(null);
+  const [autoPopulatePaymentMethod, setAutoPopulatePaymentMethod] = useState(false);
 
   const handleStartSend = () => {
     setDirection('forward');
@@ -363,6 +364,8 @@ function SendFlowContent() {
                       setDirection('forward');
                       setCurrentStep('home');
                     }}
+                    autoPopulatePaymentMethod={autoPopulatePaymentMethod}
+                    onAutoPopulateToggle={() => setAutoPopulatePaymentMethod(!autoPopulatePaymentMethod)}
                   />
                 )}
                 {currentStep === 'recipient' && (
@@ -411,6 +414,7 @@ function SendFlowContent() {
                     selectedCurrencyFromSelector={tempSelectedCurrency}
                     shouldReopenPaymentSelector={shouldReopenPaymentSelector}
                     onPaymentSelectorReopened={() => setShouldReopenPaymentSelector(false)}
+                    autoPopulatePaymentMethod={autoPopulatePaymentMethod}
                     selectedCountry={selectedCountryForCalculator}
                   />
                 )}

@@ -8,9 +8,11 @@ interface LaunchpadViewProps {
   onStartSend: () => void;
   direction?: 'forward' | 'backward';
   onSwitchToNewCustomer?: () => void;
+  autoPopulatePaymentMethod?: boolean;
+  onAutoPopulateToggle?: () => void;
 }
 
-export function LaunchpadView({ onStartSend, direction = 'forward', onSwitchToNewCustomer }: LaunchpadViewProps) {
+export function LaunchpadView({ onStartSend, direction = 'forward', onSwitchToNewCustomer, autoPopulatePaymentMethod = false, onAutoPopulateToggle }: LaunchpadViewProps) {
   const [activeIndex, setActiveIndex] = useState(0);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const isDraggingRef = useRef(false);
@@ -237,7 +239,7 @@ export function LaunchpadView({ onStartSend, direction = 'forward', onSwitchToNe
         </div>
 
         {/* Transactions Section */}
-        <div className="mt-6 pb-8">
+        <div className="mt-6 pb-12">
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-wise-content-primary font-semibold text-xl">Transactions</h3>
             <button className="text-wise-link-content font-semibold text-sm underline">
@@ -257,14 +259,59 @@ export function LaunchpadView({ onStartSend, direction = 'forward', onSwitchToNe
               </div>
               <span className="text-wise-content-primary font-semibold">675.69 USD</span>
             </div>
+            <div className="flex items-center justify-between py-3 border-b border-wise-border-neutral">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 bg-wise-background-neutral rounded-full flex items-center justify-center">
+                  <span className="text-sm">☕</span>
+                </div>
+                <div>
+                  <p className="text-wise-content-primary font-medium">Starbucks • Jan 7</p>
+                  <p className="text-sm text-wise-content-tertiary">Card payment</p>
+                </div>
+              </div>
+              <span className="text-wise-content-primary font-semibold">4.95 GBP</span>
+            </div>
+            <div className="flex items-center justify-between py-3">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 bg-wise-background-neutral rounded-full flex items-center justify-center">
+                  <span className="text-sm">📥</span>
+                </div>
+                <div>
+                  <p className="text-wise-content-primary font-medium">Received • Jan 6</p>
+                  <p className="text-sm text-wise-content-tertiary">From Alex Johnson</p>
+                </div>
+              </div>
+              <span className="text-wise-content-primary font-semibold">250.00 GBP</span>
+            </div>
           </div>
         </div>
 
         {/* Switch to New Customer Button */}
-        <div className="pb-32 flex justify-center">
+        <div className="pb-4 flex justify-center">
           <Button variant="secondary-neutral" size="medium" onClick={onSwitchToNewCustomer || (() => console.log('clicked'))} className="bg-wise-background-neutral">
             Switch to new customer
           </Button>
+        </div>
+
+        {/* Auto Populate Payment Method Toggle */}
+        <div className="pb-32 flex justify-center">
+          <button
+            onClick={onAutoPopulateToggle}
+            className="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-wise-background-neutral transition-colors"
+          >
+            <span className="text-sm font-normal text-wise-content-secondary">Auto populate payment method</span>
+            <div
+              className="relative w-12 h-7 rounded-full transition-colors"
+              style={{ backgroundColor: autoPopulatePaymentMethod ? '#163300' : '#E2E5E0' }}
+            >
+              <div
+                className="absolute top-0.5 w-6 h-6 bg-white rounded-full shadow-sm transition-transform"
+                style={{
+                  left: autoPopulatePaymentMethod ? '22px' : '2px'
+                }}
+              />
+            </div>
+          </button>
         </div>
       </div>
 

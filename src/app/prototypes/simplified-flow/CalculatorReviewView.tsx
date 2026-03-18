@@ -6,6 +6,7 @@ import { RecipientProfile, isWiseRecipient } from '@/app/utils/recipientData';
 import Image from 'next/image';
 import { createQuote, WiseQuote, formatAmount } from '@/app/utils/wiseApiService';
 import { PaymentMethodSelector } from '@/app/components/PaymentMethodSelector';
+import { CurrencySelector } from '@/app/components/CurrencySelector';
 import { getPaymentMethodById } from '@/app/utils/paymentMethodData';
 import { getDefaultPaymentMethod, WISE_BALANCES } from '@/app/utils/paymentMethodSelection';
 import { getDefaultNewCustomerPaymentMethod, calculateNewCustomerFee, formatDeliveryTime, getAllNewCustomerPaymentMethods } from '@/app/utils/newCustomerPaymentRules';
@@ -46,6 +47,7 @@ interface CalculatorReviewViewProps {
   shouldReopenPaymentSelector?: boolean; // Flag to reopen payment selector after currency change
   onPaymentSelectorReopened?: () => void; // Callback when payment selector is reopened
   selectedCountry?: { code: string; name: string; flag: string; currency: string } | null; // Selected country for new customer mode
+  autoPopulatePaymentMethod?: boolean; // Feature flag: if false, show currency-only pill at amount 0 (existing customer)
 }
 
 export function CalculatorReviewView({
@@ -79,6 +81,7 @@ export function CalculatorReviewView({
   shouldReopenPaymentSelector,
   onPaymentSelectorReopened,
   selectedCountry,
+  autoPopulatePaymentMethod = false,
 }: CalculatorReviewViewProps) {
   const [focusedInput, setFocusedInput] = useState<'from' | 'to'>('from');
   const [quote, setQuote] = useState<WiseQuote | null>(null);
@@ -88,6 +91,7 @@ export function CalculatorReviewView({
   const [showKeyboard, setShowKeyboard] = useState(initialShowKeyboard);
   const [showFeesModal, setShowFeesModal] = useState(false);
   const [showPaymentMethodSelector, setShowPaymentMethodSelector] = useState(false);
+  const [showCurrencySelector, setShowCurrencySelector] = useState(false);
   const [cameFromOtherTab, setCameFromOtherTab] = useState(false);
   const [showScheduleModal, setShowScheduleModal] = useState(false);
   const [showRecipientDetailsModal, setShowRecipientDetailsModal] = useState(initialShowRecipientDetails);
@@ -497,12 +501,22 @@ export function CalculatorReviewView({
         setShowPaymentMethodSkeleton(false);
         setCanSelectCurrency(false);
       } else {
-        // Existing customer mode: show default payment method if not currently animating
-        if (!showPaymentMethodSkeleton) {
-          console.log('Amount is 0 in existing customer mode - showing default payment method');
-          setShowPaymentMethod(true);
+        // Existing customer mode
+        if (autoPopulatePaymentMethod) {
+          // Auto-populate ON: show default payment method if not currently animating
+          if (!showPaymentMethodSkeleton) {
+            console.log('Amount is 0 in existing customer mode - showing default payment method (auto-populate ON)');
+            setShowPaymentMethod(true);
+            setIsPaymentMethodLoading(false);
+            setCanSelectCurrency(false);
+          }
+        } else {
+          // Auto-populate OFF: show currency-only pill, hide payment method
+          console.log('Amount is 0 in existing customer mode - showing currency-only pill (auto-populate OFF)');
+          setShowPaymentMethod(false);
           setIsPaymentMethodLoading(false);
-          setCanSelectCurrency(false);
+          setShowPaymentMethodSkeleton(false);
+          setCanSelectCurrency(true);
         }
       }
       return; // Exit early when amount is 0
@@ -867,6 +881,14 @@ export function CalculatorReviewView({
     }
   };
 
+  const handleCurrencySelection = (currency: { code: string; name: string; country: string; flag: string }) => {
+    // Close the currency selector
+    setShowCurrencySelector(false);
+
+    // Update the currency
+    onFromCurrencyChange(currency.code);
+  };
+
   const hasValidAmount = parseFloat(fromAmount || '0') > 0;
 
   const getFlagPath = (currency: string): string => {
@@ -1073,9 +1095,14 @@ export function CalculatorReviewView({
               <button
                 ref={paymentMethodRef}
                 onClick={() => {
-                  if (parseFloat(fromAmount) === 0 && newCustomerMode) {
+                  const amount = parseFloat(fromAmount) || 0;
+
+                  if (amount === 0 && newCustomerMode) {
                     // New customer mode with amount 0: open currency selector
                     onSelectRecipientCurrency?.('from');
+                  } else if (amount === 0 && !newCustomerMode && !autoPopulatePaymentMethod) {
+                    // Existing customer mode with amount 0 and auto-populate OFF: open currency selector
+                    setShowCurrencySelector(true);
                   } else {
                     // All other cases: open payment method selector
                     const currentMethod = getPaymentMethodById(selectedPaymentMethodId);
@@ -2266,6 +2293,14 @@ export function CalculatorReviewView({
             setCameFromOtherTab(true);
             onOtherCurrencyClick?.('from');
           }}
+        />
+      )}
+
+      {/* Currency Selector Modal - For existing customer at amount zero with feature flag */}
+      {showCurrencySelector && (
+        <CurrencySelector
+          onCurrencySelect={handleCurrencySelection}
+          onClose={() => setShowCurrencySelector(false)}
         />
       )}
 
