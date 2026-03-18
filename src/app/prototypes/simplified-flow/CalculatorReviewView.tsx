@@ -463,14 +463,15 @@ export function CalculatorReviewView({
       }
 
       if (showNotification) {
-        // Show toast
-        setToastMessage(notificationMessage);
-        setShowToast(true);
+        // Show inline notification (not toast)
+        setPaymentSwitchMessage(notificationMessage);
+        setPaymentSwitchVariant(notificationVariant);
+        setShowPaymentSwitchNotification(true);
 
-        // Auto-dismiss after 3 seconds
+        // Auto-dismiss after 3.5 seconds
         setTimeout(() => {
-          setShowToast(false);
-        }, 3000);
+          setShowPaymentSwitchNotification(false);
+        }, 3500);
       }
 
       // Hide skeleton and show payment method

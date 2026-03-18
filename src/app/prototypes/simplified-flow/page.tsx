@@ -59,6 +59,12 @@ function SendFlowContent() {
   const [selectedCountryForCalculator, setSelectedCountryForCalculator] = useState<{ code: string; name: string; flag: string; currency: string } | null>(null);
   const [autoPopulatePaymentMethod, setAutoPopulatePaymentMethod] = useState(false);
 
+  // Preload success screen image on mount
+  useEffect(() => {
+    const img = new Image();
+    img.src = '/illos/confetti-personal.png';
+  }, []);
+
   const handleStartSend = () => {
     setDirection('forward');
     setCurrentStep('recipient');
