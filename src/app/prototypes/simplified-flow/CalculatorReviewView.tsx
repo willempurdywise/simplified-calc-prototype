@@ -407,6 +407,7 @@ export function CalculatorReviewView({
 
   // Update fromCurrency when payment method changes to a different currency
   // Only do this for manual selections to avoid loops with auto-selection
+  // Skip for multi-currency external methods where currency was already set
   useEffect(() => {
     if (!hasManualSelection) {
       return; // Skip if this was an auto-selection
@@ -414,6 +415,17 @@ export function CalculatorReviewView({
 
     const currentMethod = getPaymentMethodById(selectedPaymentMethodId);
     if (currentMethod && currentMethod.currencies.length > 0) {
+      // For multi-currency methods (like cards), only update currency if it's a single-currency method
+      // or if the current fromCurrency is not in the method's supported currencies
+      const isMultiCurrency = currentMethod.currencies.length > 1;
+      const currentCurrencySupported = currentMethod.currencies.includes(fromCurrency);
+
+      // Skip currency update for multi-currency methods if current currency is already supported
+      if (isMultiCurrency && currentCurrencySupported) {
+        console.log('Multi-currency method with supported currency - skipping auto currency change');
+        return;
+      }
+
       const paymentMethodCurrency = currentMethod.currencies[0];
       if (paymentMethodCurrency !== fromCurrency) {
         // Payment method is in a different currency, update fromCurrency
@@ -2259,10 +2271,20 @@ export function CalculatorReviewView({
           mode={newCustomerMode ? 'new-customer' : 'standard'}
           amount={parseFloat(fromAmount) || 0}
           hideFees={isAmountZero}
-          onSelect={(methodId) => {
-            console.log('Manual selection:', methodId);
+          onSelect={(methodId, selectedCurrency) => {
+            console.log('=== PAYMENT METHOD SELECTION ===');
+            console.log('Method ID:', methodId);
+            console.log('Selected Currency from selector:', selectedCurrency);
+            console.log('Current fromCurrency:', fromCurrency);
+
             setShowPaymentMethodSelector(false);
             setCameFromOtherTab(false);
+
+            // Check if this is an external payment method selected from Other tab with a specific currency
+            const selectedMethod = getPaymentMethodById(methodId);
+            console.log('Selected method:', selectedMethod);
+            const isExternalMethod = selectedMethod?.type === 'external';
+            console.log('Is external method?', isExternalMethod);
 
             if (newCustomerMode) {
               // New customer mode: show skeleton then update
@@ -2276,11 +2298,36 @@ export function CalculatorReviewView({
                 setShowPaymentMethodSkeleton(false);
               }, 2000);
             } else {
-              // Existing customer mode: use unified function
-              changePaymentMethodWithAnimation(methodId, {
-                isManualSelection: true,
-                showNotification: false
-              });
+              // Existing customer mode
+
+              // If a currency was passed (from Other tab) and the method supports it, update currency first
+              const shouldChangeCurrency = isExternalMethod && selectedCurrency && selectedMethod?.currencies.includes(selectedCurrency) && selectedCurrency !== fromCurrency;
+              console.log('Should change currency?', shouldChangeCurrency);
+              console.log('Method supports currency?', selectedMethod?.currencies.includes(selectedCurrency || ''));
+
+              if (shouldChangeCurrency) {
+                console.log('*** UPDATING CURRENCY TO:', selectedCurrency);
+                // Set flag to indicate this currency change comes from payment method selection
+                currencyChangeFromPaymentMethodRef.current = true;
+                // Update currency first, then set payment method after a brief delay
+                onFromCurrencyChange(selectedCurrency);
+
+                // Wait for currency change to propagate, then update payment method
+                setTimeout(() => {
+                  console.log('*** NOW UPDATING PAYMENT METHOD TO:', methodId);
+                  changePaymentMethodWithAnimation(methodId, {
+                    isManualSelection: true,
+                    showNotification: false
+                  });
+                }, 50);
+              } else {
+                console.log('*** UPDATING PAYMENT METHOD IMMEDIATELY TO:', methodId);
+                // No currency change needed, update payment method immediately
+                changePaymentMethodWithAnimation(methodId, {
+                  isManualSelection: true,
+                  showNotification: false
+                });
+              }
             }
           }}
           onCurrencyChange={(newCurrency) => {

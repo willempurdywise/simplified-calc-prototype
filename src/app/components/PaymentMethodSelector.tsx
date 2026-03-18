@@ -13,7 +13,7 @@ import { getAllNewCustomerPaymentMethods, NewCustomerPaymentMethod } from '@/app
 interface PaymentMethodSelectorProps {
   selectedMethodId: string;
   currency: string;
-  onSelect: (methodId: string) => void;
+  onSelect: (methodId: string, selectedCurrency?: string) => void;
   onClose: () => void;
   mode?: 'standard' | 'new-customer'; // New customer mode shows generic payment methods only
   amount?: number; // Amount for calculating fees in new customer mode
@@ -103,7 +103,8 @@ export function PaymentMethodSelector({
   };
 
   const handleSelect = (methodId: string) => {
-    onSelect(methodId);
+    // Pass the selected currency filter along with the method ID for external methods in Other tab
+    onSelect(methodId, activeTab === 'external' ? selectedCurrencyFilter : undefined);
   };
 
   return (
@@ -536,7 +537,7 @@ function PaymentMethodItem({ method, isSelected, onSelect, showGenericOnly = fal
             <p className="text-sm text-wise-content-secondary">
               {!hideFees && (() => {
                 const displayFee = method.fees && currency ? method.fees[currency] : method.fee;
-                return displayFee ? `${displayFee} • ` : '';
+                return displayFee ? `${displayFee} fee • ` : '';
               })()}
               Arrives {method.deliveryEstimate}
             </p>
