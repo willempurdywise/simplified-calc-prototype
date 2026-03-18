@@ -575,7 +575,7 @@ export function CalculatorReviewView({
               const switchingFromBalance = previousMethod?.type === 'wise';
 
               const methodDisplayName = newMethod?.type === 'wise'
-                ? `Wise balance - ${newMethod.paymentMethodName}`
+                ? 'Wise balance'
                 : newMethod?.bankName || 'payment method';
 
               let notificationMessage = `Payment method updated to ${methodDisplayName}`;
@@ -652,7 +652,7 @@ export function CalculatorReviewView({
           const switchingFromBalance = previousMethod?.type === 'wise';
 
           const methodDisplayName = newMethod?.type === 'wise'
-            ? `Wise balance - ${newMethod.paymentMethodName}`
+            ? 'Wise balance'
             : newMethod?.bankName || 'payment method';
 
           let notificationMessage = `Payment method updated to ${methodDisplayName}`;
