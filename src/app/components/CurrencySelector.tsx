@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { X } from 'lucide-react';
+import { X, ArrowLeft } from 'lucide-react';
 import Image from 'next/image';
 import Button from './Button';
 import SearchInput from './SearchInput';
@@ -29,6 +29,7 @@ interface CurrencySelectorProps {
   showCountrySelector?: boolean;
   selectedCountry?: Country | null;
   onCountryChange?: (country: Country) => void;
+  useBackIcon?: boolean;
 }
 
 const POPULAR_CURRENCIES: Currency[] = [
@@ -106,7 +107,8 @@ export const CurrencySelector: React.FC<CurrencySelectorProps> = ({
   disableAnimations = false,
   showCountrySelector = false,
   selectedCountry = null,
-  onCountryChange
+  onCountryChange,
+  useBackIcon = false
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [showCountryModal, setShowCountryModal] = useState(false);
@@ -184,10 +186,14 @@ export const CurrencySelector: React.FC<CurrencySelectorProps> = ({
       animate={disableAnimations ? false : "visible"}
       exit={disableAnimations ? false : "exit"}
     >
-      {/* Header - Close Button */}
+      {/* Header - Close/Back Button */}
       <div className="px-4 py-4 flex justify-start items-center flex-shrink-0">
         <Button variant="neutral-grey" size="medium" iconOnly onClick={onClose}>
-          <X className="h-6 w-6" />
+          {useBackIcon ? (
+            <ArrowLeft className="h-5 w-5" />
+          ) : (
+            <X className="h-6 w-6" />
+          )}
         </Button>
       </div>
 

@@ -2,7 +2,7 @@ import React from 'react';
 import { X } from 'lucide-react';
 import Button from './Button';
 
-const imgReplaceableContent = "https://www.figma.com/api/mcp/asset/c9a93608-51c1-4ec9-b304-0bf1fccb5c95";
+const imgReplaceableContent = "/illos/Backpack • Personal.png";
 
 interface YoungExplorerCardProps {
   onDismiss?: () => void;
@@ -16,15 +16,14 @@ export default function YoungExplorerCard({ onDismiss, onGetCard }: YoungExplore
       style={{ backgroundColor: '#260a2f' }}
     >
       {/* Background Image */}
-      <div className="absolute flex h-[492px] items-center justify-center left-[-100px] top-[61px] w-[643px]">
+      <div className="absolute left-[-3px] top-[121px]">
         <div className="rotate-[5.69deg]">
-          <div className="h-[435px] relative w-[603px]">
-            <img
-              alt=""
-              className="absolute inset-0 max-w-none object-cover pointer-events-none size-full"
-              src={imgReplaceableContent}
-            />
-          </div>
+          <img
+            alt=""
+            className="max-w-none pointer-events-none"
+            src={imgReplaceableContent}
+            style={{ width: '407px', height: 'auto' }}
+          />
         </div>
       </div>
 

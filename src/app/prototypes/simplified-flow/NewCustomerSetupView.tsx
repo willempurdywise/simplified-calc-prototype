@@ -17,13 +17,13 @@ interface NewCustomerSetupViewProps {
   onComplete: (currency: string, country: Country) => void;
 }
 
-type Step = 'currency' | 'country';
+type Step = 'country' | 'currency';
 
 export function NewCustomerSetupView({
   onClose,
   onComplete,
 }: NewCustomerSetupViewProps) {
-  const [currentStep, setCurrentStep] = useState<Step>('currency');
+  const [currentStep, setCurrentStep] = useState<Step>('country');
   const [direction, setDirection] = useState<'forward' | 'backward'>('forward');
   const [selectedCurrency, setSelectedCurrency] = useState<string>('');
   const [selectedCountry, setSelectedCountry] = useState<Country | null>(null);
@@ -66,30 +66,16 @@ export function NewCustomerSetupView({
   };
 
   const handleBack = () => {
-    if (currentStep === 'country') {
+    if (currentStep === 'currency') {
       setDirection('backward');
-      setCurrentStep('currency');
+      setCurrentStep('country');
     } else {
       onClose();
     }
   };
 
-  const handleCurrencySelect = (currency: { code: string; name: string; country: string; flag: string }) => {
-    console.log('Currency selected:', currency.code);
-    setSelectedCurrency(currency.code);
-    setDirection('forward');
-    setCurrentStep('country');
-  };
-
-  const handleCountryChange = (country: Country) => {
-    console.log('Country changed:', country);
-    setSelectedCountry(country);
-    // Update currency when country changes
-    setSelectedCurrency(country.currency);
-  };
-
   const handleCountrySelect = (country: { code: string; name: string; flag: string }) => {
-    console.log('Country selected:', country.code, 'Currency to pass:', selectedCurrency);
+    console.log('Country selected:', country.code);
 
     // Map country to currency
     const countryCurrencyMap: { [key: string]: string } = {
@@ -99,9 +85,9 @@ export function NewCustomerSetupView({
       'DE': 'EUR',
     };
 
-    const countryCurrency = countryCurrencyMap[country.code] || selectedCurrency;
+    const countryCurrency = countryCurrencyMap[country.code] || 'GBP';
 
-    // Convert to Country type with currency
+    // Store country and currency
     const countryWithCurrency: Country = {
       code: country.code,
       name: country.name,
@@ -109,8 +95,32 @@ export function NewCustomerSetupView({
       currency: countryCurrency
     };
 
-    console.log('Completing with country:', countryWithCurrency);
-    onComplete(countryCurrency, countryWithCurrency);
+    setSelectedCountry(countryWithCurrency);
+    setSelectedCurrency(countryCurrency);
+    setDirection('forward');
+    setCurrentStep('currency');
+  };
+
+  const handleCountryChange = (country: Country) => {
+    console.log('Country changed:', country);
+    setSelectedCountry(country);
+    // Update currency when country changes
+    setSelectedCurrency(country.currency);
+  };
+
+  const handleCurrencySelect = (currency: { code: string; name: string; country: string; flag: string }) => {
+    console.log('Currency selected:', currency.code);
+    setSelectedCurrency(currency.code);
+
+    // Complete the setup
+    if (selectedCountry) {
+      const countryWithCurrency: Country = {
+        ...selectedCountry,
+        currency: currency.code
+      };
+      console.log('Completing with currency:', currency.code, 'and country:', countryWithCurrency);
+      onComplete(currency.code, countryWithCurrency);
+    }
   };
 
   return (
@@ -125,6 +135,26 @@ export function NewCustomerSetupView({
       {/* Step content container with overflow hidden for horizontal sliding */}
       <div className="flex-1 overflow-hidden relative">
         <AnimatePresence mode="wait" initial={false} custom={direction}>
+          {currentStep === 'country' && (
+            <motion.div
+              key="country-step"
+              custom={direction}
+              variants={stepVariants}
+              initial="enter"
+              animate="center"
+              exit="exit"
+              className="absolute inset-0"
+            >
+              <CountrySelectorView
+                onCountrySelect={handleCountrySelect}
+                onClose={onClose}
+                animationDirection="up"
+                useBackIcon={false}
+                disableAnimations={true}
+              />
+            </motion.div>
+          )}
+
           {currentStep === 'currency' && (
             <motion.div
               key="currency-step"
@@ -139,29 +169,13 @@ export function NewCustomerSetupView({
                 onCurrencySelect={handleCurrencySelect}
                 onClose={handleBack}
                 animationDirection="up"
-                title="What's your recipient's currency?"
+                title="Choose a currency"
                 onlyPopularTappable={true}
                 disableAnimations={true}
-              />
-            </motion.div>
-          )}
-
-          {currentStep === 'country' && (
-            <motion.div
-              key="country-step"
-              custom={direction}
-              variants={stepVariants}
-              initial="enter"
-              animate="center"
-              exit="exit"
-              className="absolute inset-0"
-            >
-              <CountrySelectorView
-                onCountrySelect={handleCountrySelect}
-                onClose={handleBack}
-                animationDirection="up"
+                showCountrySelector={false}
+                selectedCountry={selectedCountry}
+                onCountryChange={handleCountryChange}
                 useBackIcon={true}
-                disableAnimations={true}
               />
             </motion.div>
           )}
