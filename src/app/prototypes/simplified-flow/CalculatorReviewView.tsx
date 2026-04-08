@@ -188,6 +188,7 @@ export function CalculatorReviewView({
   });
   const currencyChangeFromPaymentMethodRef = useRef(false);
   const isSwitchingFromSameToCross = useRef(false);
+  const isReturningFromEnterAmount = useRef(false);
 
   // Track payment method loading state
   const [isPaymentMethodLoading, setIsPaymentMethodLoading] = useState(false);
@@ -222,7 +223,7 @@ export function CalculatorReviewView({
     ? selectedNewCustomerMethod.name
     : newCustomerMode
     ? 'Select method'
-    : (selectedPaymentMethod?.truncatedDisplay || 'Select method');
+    : (selectedPaymentMethod?.bankName || selectedPaymentMethod?.paymentMethodName || 'Select method');
 
   const exchangeRate = quote?.rate || 1.3594;
 
@@ -463,15 +464,10 @@ export function CalculatorReviewView({
       }
 
       if (showNotification) {
-        // Show inline notification (not toast)
+        // Show inline notification (stays until user dismisses)
         setPaymentSwitchMessage(notificationMessage);
         setPaymentSwitchVariant(notificationVariant);
         setShowPaymentSwitchNotification(true);
-
-        // Auto-dismiss after 3.5 seconds
-        setTimeout(() => {
-          setShowPaymentSwitchNotification(false);
-        }, 3500);
       }
 
       // Hide skeleton and show payment method
@@ -505,7 +501,9 @@ export function CalculatorReviewView({
 
     // Handle payment method visibility based on mode and amount
     if (amount === 0) {
-      // No amount entered yet
+      // No amount entered yet - hide notification banner
+      setShowPaymentSwitchNotification(false);
+
       if (newCustomerMode) {
         // New customer mode: hide payment method until amount is entered
         console.log('Amount is 0 in new customer mode - hiding payment method');
@@ -515,7 +513,14 @@ export function CalculatorReviewView({
         setCanSelectCurrency(false);
       } else {
         // Existing customer mode
-        if (autoPopulatePaymentMethod) {
+        // If returning from "Enter amount" action, always hide payment method
+        if (isReturningFromEnterAmount.current) {
+          console.log('Returning from Enter Amount - showing currency-only pill');
+          setShowPaymentMethod(false);
+          setIsPaymentMethodLoading(false);
+          setShowPaymentMethodSkeleton(false);
+          setCanSelectCurrency(true);
+        } else if (autoPopulatePaymentMethod) {
           // Auto-populate ON: show default payment method if not currently animating
           if (!showPaymentMethodSkeleton) {
             console.log('Amount is 0 in existing customer mode - showing default payment method (auto-populate ON)');
@@ -535,12 +540,23 @@ export function CalculatorReviewView({
       return; // Exit early when amount is 0
     }
 
+    // Track if we're coming from "Enter amount" flow (currency-only state)
+    const isComingFromEnterAmount = isReturningFromEnterAmount.current;
+
+    // Reset the flag when amount > 0 (user has entered an amount)
+    // Also reset manual selection flag to allow auto-population
+    if (isReturningFromEnterAmount.current) {
+      console.log('Amount entered after returning from Enter Amount - resetting flags and enabling auto-selection');
+      isReturningFromEnterAmount.current = false;
+      setHasManualSelection(false);
+    }
+
     // Amount > 0: Handle payment method selection with animation
     setCanSelectCurrency(false);
 
     if (!showPaymentMethod) {
       // Initial load: show payment method after delay with skeleton
-      console.log('Initial payment method load with skeleton');
+      console.log('Initial payment method load with skeleton - currency-only pill detected, will auto-populate');
       setIsPaymentMethodLoading(true);
       setShowPaymentMethodSkeleton(true);
 
@@ -567,6 +583,10 @@ export function CalculatorReviewView({
 
           if (shouldAutoSelect || hasInsufficientBalance) {
             const defaultMethodId = getDefaultPaymentMethod(fromCurrency, amount);
+
+            // Show notification if coming from "Enter amount" flow OR if method is changing
+            const shouldShowNotification = isComingFromEnterAmount || (defaultMethodId && defaultMethodId !== selectedPaymentMethodId);
+
             if (defaultMethodId && defaultMethodId !== selectedPaymentMethodId) {
               // Method is changing - determine notification
               const previousMethod = getPaymentMethodById(selectedPaymentMethodId);
@@ -581,11 +601,18 @@ export function CalculatorReviewView({
               let notificationMessage = `Payment method updated to ${methodDisplayName}`;
               let notificationVariant: 'positive' | 'neutral' = 'positive';
 
-              if (switchingToBalance) {
-                notificationMessage = `Payment method updated to ${methodDisplayName}`;
+              // Check if we're coming from "Enter amount" flow (initial selection, not switching)
+              if (isComingFromEnterAmount) {
+                // Initial selection after "Enter amount" - not a switch
+                notificationMessage = `We picked the cheapest way to pay for this amount.`;
+                notificationVariant = 'positive';
+              } else if (switchingToBalance) {
+                // Switching from external to Wise balance
+                notificationMessage = `Payment method switched to balance to save on fees`;
                 notificationVariant = 'positive';
               } else if (switchingFromBalance || hasInsufficientBalance) {
-                notificationMessage = `Payment method updated to ${methodDisplayName}`;
+                // Switching from Wise to external (insufficient balance)
+                notificationMessage = `Balance too low. Switched to ${methodDisplayName} instead.`;
                 notificationVariant = 'neutral';
               }
 
@@ -601,6 +628,18 @@ export function CalculatorReviewView({
                 setHasManualSelection(false);
               }
               return; // Exit early, the unified function handles the rest
+            } else if (isComingFromEnterAmount && defaultMethodId) {
+              // Coming from "Enter amount" but method ID hasn't changed - still show notification
+              setIsPaymentMethodLoading(false);
+              setShowPaymentMethod(true);
+              setShowPaymentMethodSkeleton(false);
+
+              // Show the "we picked" notification
+              setPaymentSwitchMessage(`We picked the cheapest way to pay for this amount.`);
+              setPaymentSwitchVariant('positive');
+              setShowPaymentSwitchNotification(true);
+
+              return; // Exit early
             }
           }
 
@@ -659,10 +698,12 @@ export function CalculatorReviewView({
           let notificationVariant: 'positive' | 'neutral' = 'positive';
 
           if (switchingToBalance) {
-            notificationMessage = `Payment method updated to ${methodDisplayName}`;
+            // Switching from external to Wise balance
+            notificationMessage = `Payment method switched to balance to save on fees`;
             notificationVariant = 'positive';
           } else if (switchingFromBalance || hasInsufficientBalance) {
-            notificationMessage = `Payment method updated to ${methodDisplayName}`;
+            // Switching from Wise to external (insufficient balance)
+            notificationMessage = `Balance too low. Switched to ${methodDisplayName} instead.`;
             notificationVariant = 'neutral';
           }
 
@@ -1100,14 +1141,57 @@ export function CalculatorReviewView({
       >
         {/* Amount Display - Always Visible */}
         <div className="px-4 pt-4 pb-6">
+
+        {/* Payment Method Update Alert Banner - Full width above From row */}
+        <AnimatePresence>
+          {showPaymentSwitchNotification && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ duration: 0.3, ease: [0.4, 0, 0.2, 1] }}
+              className="mb-4 overflow-hidden"
+            >
+              <div className="rounded-2xl px-4 py-3 flex items-start gap-3" style={{ backgroundColor: 'rgba(62, 59, 7, 0.08)' }}>
+                {/* Info Icon - 24x24 circular container with grey background */}
+                <div className="flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center" style={{ backgroundColor: '#454745' }}>
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path fillRule="evenodd" clipRule="evenodd" d="M7.66667 2.66699C8.21893 2.66699 8.66667 3.11471 8.66667 3.66699C8.66667 4.21928 8.21893 4.66699 7.66667 4.66699C7.1144 4.66699 6.66667 4.21928 6.66667 3.66699C6.66667 3.11471 7.1144 2.66699 7.66667 2.66699ZM8.66667 6.66699C8.66667 6.2988 8.3682 6.00033 8 6.00033H6V7.33366H7.33333V12.0003H6V13.3337H10V12.0003H8.66667V6.66699Z" fill="white"/>
+                  </svg>
+                </div>
+
+                {/* Message */}
+                <div className="flex-1 text-sm leading-relaxed" style={{ color: '#454745' }}>
+                  {paymentSwitchMessage}
+                </div>
+
+                {/* Close Button - 24x24 circular container */}
+                <button
+                  onClick={() => setShowPaymentSwitchNotification(false)}
+                  className="flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center hover:opacity-70 transition-opacity"
+                  style={{ backgroundColor: 'rgba(62, 59, 7, 0.08)' }}
+                  aria-label="Dismiss notification"
+                >
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M12 4L4 12M4 4L12 12" stroke="#0E0F0C" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                  </svg>
+                </button>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
         {/* You Send - Label and Payment Method (always visible) */}
         <div className="mb-4">
-          <div className="flex items-center gap-4">
-            <label className="font-semibold text-wise-content-primary whitespace-nowrap">{'From'}</label>
-            <div className="flex items-center gap-2 flex-1 justify-end">
+          <div className="flex items-center" style={{ gap: '16px' }}>
+            <label className="font-semibold text-wise-content-primary whitespace-nowrap flex-shrink-0">{'From'}</label>
+            <div className="flex items-center gap-2 flex-1 justify-end min-w-0">
               <button
                 ref={paymentMethodRef}
                 onClick={() => {
+                  // Dismiss notification banner when user taps from pill
+                  setShowPaymentSwitchNotification(false);
+
                   const amount = parseFloat(fromAmount) || 0;
 
                   if (amount === 0 && newCustomerMode) {
@@ -1125,7 +1209,7 @@ export function CalculatorReviewView({
                     setShowPaymentMethodSelector(true);
                   }
                 }}
-                className="flex items-center gap-1 rounded-full flex-shrink-0 hover:bg-wise-background-neutral transition-colors relative border border-wise-border-secondary"
+                className="flex items-center gap-1 rounded-full hover:bg-wise-background-neutral transition-colors relative border border-wise-border-secondary min-w-0 max-w-full"
                 style={{
                   paddingLeft: '7px',
                   paddingRight: '8px',
@@ -1148,7 +1232,7 @@ export function CalculatorReviewView({
                     initial={{ opacity: 0, x: 20, scale: 0.95 }}
                     animate={{ opacity: 1, x: 0, scale: 1 }}
                     transition={{ duration: 0.4, ease: [0.4, 0, 0.2, 1] }}
-                    className="flex items-center gap-1"
+                    className="flex items-center gap-1 min-w-0"
                   >
                     {isSameCurrency && selectedPaymentMethod?.type === 'wise' ? (
                       // Wise account: Show overlapping avatars, account name, currency
@@ -1174,9 +1258,9 @@ export function CalculatorReviewView({
                             />
                           </div>
                         </div>
-                        <span className="text-sm font-semibold text-wise-content-primary">{selectedPaymentMethod.accountName || paymentMethodName}</span>
+                        <span className="text-sm font-semibold text-wise-content-primary truncate min-w-0">{selectedPaymentMethod.accountName || paymentMethodName}</span>
                         <div className="w-[2px] h-[2px] rounded-full bg-wise-content-secondary flex-shrink-0" style={{ opacity: 0.6 }}></div>
-                        <span className="text-sm font-semibold text-wise-content-secondary">{fromCurrency}</span>
+                        <span className="text-sm font-semibold text-wise-content-secondary flex-shrink-0">{fromCurrency}</span>
                       </>
                     ) : (
                       // External bank: Show overlapping avatars, account name, currency
@@ -1228,9 +1312,9 @@ export function CalculatorReviewView({
                             />
                           </div>
                         </div>
-                        <span className="text-sm font-semibold text-wise-content-primary">{paymentMethodName}</span>
+                        <span className="text-sm font-semibold text-wise-content-primary truncate min-w-0">{paymentMethodName}</span>
                         <div className="w-[2px] h-[2px] rounded-full bg-wise-content-secondary flex-shrink-0" style={{ opacity: 0.6 }}></div>
-                        <span className="text-sm font-semibold text-wise-content-secondary">{fromCurrency}</span>
+                        <span className="text-sm font-semibold text-wise-content-secondary flex-shrink-0">{fromCurrency}</span>
                       </>
                     )}
                   </motion.div>
@@ -1274,9 +1358,9 @@ export function CalculatorReviewView({
                             />
                           </div>
                         </div>
-                        <span className="text-sm font-semibold text-wise-content-primary">{paymentMethodName}</span>
+                        <span className="text-sm font-semibold text-wise-content-primary truncate min-w-0">{paymentMethodName}</span>
                         <div className="w-[2px] h-[2px] rounded-full bg-wise-content-secondary flex-shrink-0" style={{ opacity: 0.6 }}></div>
-                        <span className="text-sm font-semibold text-wise-content-secondary">{fromCurrency}</span>
+                        <span className="text-sm font-semibold text-wise-content-secondary flex-shrink-0">{fromCurrency}</span>
                       </>
                     ) : (
                       // Empty state: Just currency
@@ -1299,13 +1383,13 @@ export function CalculatorReviewView({
             </div>
           </div>
 
-          {/* Available balance / Payment switch notification - Moved here between From row and input */}
-          <div className="relative mt-1 overflow-hidden" style={{ minHeight: (showPaymentSwitchNotification && !isSameCurrency) || (showKeyboard && selectedPaymentMethod?.type === 'wise' && !isSameCurrency && WISE_BALANCES[fromCurrency] !== undefined) ? '28px' : '0px' }}>
+          {/* Available balance display - only for cross-currency */}
+          <div className="relative mt-1 overflow-hidden" style={{ minHeight: (showKeyboard && showPaymentMethod && selectedPaymentMethod?.type === 'wise' && !isSameCurrency && WISE_BALANCES[fromCurrency] !== undefined) ? '28px' : '0px' }}>
             <AnimatePresence>
-              {/* Show available balance when using Wise balance (and no active notification) - only for cross-currency */}
+              {/* Show available balance when using Wise balance - only for cross-currency */}
               {showKeyboard &&
+               showPaymentMethod &&
                selectedPaymentMethod?.type === 'wise' &&
-               !showPaymentSwitchNotification &&
                !isSameCurrency &&
                WISE_BALANCES[fromCurrency] !== undefined && (
                 <motion.div
@@ -1333,23 +1417,6 @@ export function CalculatorReviewView({
                 </motion.div>
               )}
 
-              {/* Show notification when payment method switches - only for cross-currency */}
-              {showPaymentSwitchNotification && !isSameCurrency && (
-                <motion.div
-                  key="switch-notification"
-                  initial={{ y: -28 }}
-                  animate={{ y: 0 }}
-                  exit={{ y: -28 }}
-                  transition={{ duration: 0.3, ease: [0.4, 0, 0.2, 1] }}
-                  className="absolute top-0 right-0 flex justify-end"
-                >
-                  <div className="px-2 py-1">
-                    <div className="text-xs font-normal text-wise-interactive-control">
-                      {paymentSwitchMessage}
-                    </div>
-                  </div>
-                </motion.div>
-              )}
             </AnimatePresence>
           </div>
 
@@ -1407,17 +1474,17 @@ export function CalculatorReviewView({
         {/* To section - Only show if recipient exists */}
         {(recipient !== null || newCustomerMode) && (
           <div className="mb-2 mt-3">
-            <div className="flex items-center gap-4 overflow-hidden">
-              <label className="font-semibold text-wise-content-primary whitespace-nowrap flex items-center gap-1 flex-shrink min-w-0">
-                <span className="truncate">To</span>
+            <div className="flex items-center" style={{ gap: '16px' }}>
+              <label className="font-semibold text-wise-content-primary whitespace-nowrap flex-shrink-0">
+                To
               </label>
-              <div className="flex items-center gap-2 flex-shrink-0 ml-auto">
+              <div className="flex items-center gap-2 flex-1 justify-end min-w-0">
                   <button
                   onClick={() => {
                     console.log('To pill clicked', { newCustomerMode, recipient, hasCallback: !!onSelectRecipientCurrency });
                     return newCustomerMode && !recipient ? onSelectRecipientCurrency?.('to') : setShowRecipientDetailsModal(true);
                   }}
-                  className={`flex items-center gap-1 border border-wise-border-secondary rounded-full flex-shrink-0 hover:bg-wise-background-neutral transition-colors`}
+                  className={`flex items-center gap-1 border border-wise-border-secondary rounded-full hover:bg-wise-background-neutral transition-colors min-w-0 max-w-full`}
                   style={{
                     paddingLeft: '7px',
                     paddingRight: '8px',
@@ -1477,11 +1544,11 @@ export function CalculatorReviewView({
                   )}
                   {recipient?.name && (
                     <>
-                      <span className="text-sm font-semibold text-wise-content-primary">{truncateName(recipient.name)}</span>
+                      <span className="text-sm font-semibold text-wise-content-primary truncate min-w-0">{recipient.name}</span>
                       <div className="w-[2px] h-[2px] rounded-full bg-wise-content-secondary flex-shrink-0" style={{ opacity: 0.6 }}></div>
                     </>
                   )}
-                  <span className="text-sm font-semibold text-wise-content-secondary">{toCurrency}</span>
+                  <span className="text-sm font-semibold text-wise-content-secondary flex-shrink-0">{toCurrency}</span>
                   {newCustomerMode && !recipient ? (
                     <ChevronRight className="h-4 w-4 text-wise-content-tertiary" />
                   ) : isWiseRecipient(recipient) ? (
@@ -1536,14 +1603,14 @@ export function CalculatorReviewView({
               </div>
             </div>
 
-            {/* Balance display / Payment switch notification for same-currency transactions */}
+            {/* Balance display for same-currency transactions */}
             {isSameCurrency && (
-              <div className="relative mt-1 overflow-hidden" style={{ minHeight: (showPaymentSwitchNotification && isSameCurrency) || (showKeyboard && selectedPaymentMethod?.type === 'wise' && WISE_BALANCES[fromCurrency] !== undefined) ? '28px' : '0px' }}>
+              <div className="relative mt-1 overflow-hidden" style={{ minHeight: (showKeyboard && showPaymentMethod && selectedPaymentMethod?.type === 'wise' && WISE_BALANCES[fromCurrency] !== undefined) ? '28px' : '0px' }}>
                 <AnimatePresence>
-                  {/* Show available balance when using Wise balance (and no active notification) */}
+                  {/* Show available balance when using Wise balance */}
                   {showKeyboard &&
+                   showPaymentMethod &&
                    selectedPaymentMethod?.type === 'wise' &&
-                   !showPaymentSwitchNotification &&
                    WISE_BALANCES[fromCurrency] !== undefined && (
                     <motion.div
                       key="balance-display-sccy"
@@ -1570,23 +1637,6 @@ export function CalculatorReviewView({
                     </motion.div>
                   )}
 
-                  {/* Show notification when payment method switches - for same-currency */}
-                  {showPaymentSwitchNotification && isSameCurrency && (
-                    <motion.div
-                      key="switch-notification-sccy"
-                      initial={{ y: -28 }}
-                      animate={{ y: 0 }}
-                      exit={{ y: -28 }}
-                      transition={{ duration: 0.3, ease: [0.4, 0, 0.2, 1] }}
-                      className="absolute top-0 right-0 flex justify-end"
-                    >
-                      <div className="px-2 py-1">
-                        <div className="text-xs font-normal text-wise-interactive-control">
-                          {paymentSwitchMessage}
-                        </div>
-                      </div>
-                    </motion.div>
-                  )}
                 </AnimatePresence>
               </div>
             )}
@@ -1689,7 +1739,7 @@ export function CalculatorReviewView({
                             setShowSecondReference(false);
                           }
                         }}
-                        className="text-sm font-semibold text-wise-content-secondary underline"
+                        className="text-sm font-semibold text-wise-content-secondary"
                       >
                         Add a reference
                       </button>
@@ -2281,6 +2331,9 @@ export function CalculatorReviewView({
             setShowPaymentMethodSelector(false);
             setCameFromOtherTab(false);
 
+            // Reset the "Enter amount" flag since user is manually selecting a payment method
+            isReturningFromEnterAmount.current = false;
+
             // Check if this is an external payment method selected from Other tab with a specific currency
             const selectedMethod = getPaymentMethodById(methodId);
             console.log('Selected method:', selectedMethod);
@@ -2340,6 +2393,35 @@ export function CalculatorReviewView({
             setShowPaymentMethodSelector(false);
             setCameFromOtherTab(true);
             onOtherCurrencyClick?.('from');
+          }}
+          onEnterAmountClick={(selectedCurrency) => {
+            console.log('Enter amount clicked with currency:', selectedCurrency, 'current fromCurrency:', fromCurrency);
+
+            // Close the payment method selector first
+            setShowPaymentMethodSelector(false);
+
+            // Set flag to prevent auto-population of payment method
+            isReturningFromEnterAmount.current = true;
+
+            // Hide payment method to show only currency in the from pill
+            setShowPaymentMethod(false);
+            setShowPaymentMethodSkeleton(false);
+
+            // Update fromCurrency to the selected currency from the currency selector
+            // Always update if a currency was selected, even if it appears to match
+            if (selectedCurrency) {
+              console.log('Updating currency from', fromCurrency, 'to', selectedCurrency);
+              onFromCurrencyChange(selectedCurrency);
+            }
+
+            // Focus on the from input when "Enter amount" is clicked
+            setFocusedInput('from');
+            setShowKeyboard(true);
+
+            // Scroll to the from input
+            setTimeout(() => {
+              fromInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }, 100);
           }}
         />
       )}

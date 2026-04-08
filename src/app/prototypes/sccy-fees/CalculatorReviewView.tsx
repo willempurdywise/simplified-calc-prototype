@@ -1254,7 +1254,7 @@ export function CalculatorReviewView({
                             setShowSecondReference(false);
                           }
                         }}
-                        className="text-sm font-semibold text-wise-content-secondary underline"
+                        className="text-sm font-semibold text-wise-content-secondary"
                       >
                         Add a reference
                       </button>

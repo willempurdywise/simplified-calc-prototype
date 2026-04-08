@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import localFont from 'next/font/local';
 import "./globals.css";
+import { Agentation } from 'agentation';
 
 const wiseSans = localFont({
   src: '../../public/fonts/WiseSans-Heavy.woff2',
@@ -27,6 +28,7 @@ export default function RootLayout({
       </head>
       <body className="antialiased">
         {children}
+        <Agentation />
       </body>
     </html>
   );

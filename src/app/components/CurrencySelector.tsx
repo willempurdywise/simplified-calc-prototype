@@ -219,10 +219,7 @@ export const CurrencySelector: React.FC<CurrencySelectorProps> = ({
           <p className="text-xs font-semibold text-wise-content-tertiary uppercase tracking-wider mb-3">
             Country sending to
           </p>
-          <button
-            onClick={() => setShowCountryModal(true)}
-            className="w-full flex items-center gap-4 px-1 py-4 rounded-xl hover:bg-wise-background-neutral transition-colors"
-          >
+          <div className="w-full flex items-center gap-4 px-1 py-4 rounded-xl">
             <div className="w-10 h-10 rounded-full overflow-hidden flex-shrink-0 flex items-center justify-center bg-wise-background-neutral">
               <Image
                 src={selectedCountry.flag}
@@ -235,10 +232,10 @@ export const CurrencySelector: React.FC<CurrencySelectorProps> = ({
             <div className="flex-1 text-left">
               <p className="font-semibold text-wise-content-primary">{selectedCountry.name}</p>
             </div>
-            <Button variant="neutral" size="small">
+            <Button variant="neutral" size="small" onClick={() => setShowCountryModal(true)}>
               Change
             </Button>
-          </button>
+          </div>
         </div>
       )}
 

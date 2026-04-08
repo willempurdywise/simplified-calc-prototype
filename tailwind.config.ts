@@ -51,6 +51,8 @@ const config: Config = {
             control: '#163300',
             secondary: '#868685',
             contrast: '#9FE870',
+            neutral: '#E2F6D5',
+            'neutral-hover': 'rgba(62, 59, 7, 0.07)',
             'neutral-grey': '#EDEFEC',
             'neutral-grey-mid': '#EDEFEB',
             'neutral-grey-light': '#FAFBFA',
@@ -74,9 +76,10 @@ const config: Config = {
           sentiment: {
             negative: '#A8200D',
             positive: '#2F5711',
-            warning: '#EDC843',
+            warning: '#FFF7D7',
             'positive-primary': '#054D28',
             'warning-primary': '#FFD11A',
+            'warning-content': '#4A3B1C',
             'negative-primary': '#CB272F',
           },
           link: {

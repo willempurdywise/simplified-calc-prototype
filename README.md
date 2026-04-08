@@ -1,4 +1,4 @@
-# Wise Design Demos
+# Simplified Calculator
 
 A Next.js application showcasing interactive prototypes and design components from the Wise design system. Built to demo simple mobile responsive mobile app pages and flows in the style of Wise.com.
 

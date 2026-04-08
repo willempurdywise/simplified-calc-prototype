@@ -100,6 +100,9 @@ function SendFlowContent() {
           console.log('Setting fromCurrency to:', pmCurrency);
           setFromCurrency(pmCurrency);
         }
+
+        // Enable auto-populate so payment method shows immediately in the From pill
+        setAutoPopulatePaymentMethod(true);
       }
     }
 
