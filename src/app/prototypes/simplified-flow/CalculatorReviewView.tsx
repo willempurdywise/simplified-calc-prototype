@@ -614,7 +614,7 @@ export function CalculatorReviewView({
                 notificationVariant = 'positive';
               } else if (switchingFromBalance || hasInsufficientBalance) {
                 // Switching from Wise to external (insufficient balance)
-                notificationMessage = `Balance too low. Switched to ${methodDisplayName} instead.`;
+                notificationMessage = `Amount exceeds your balance. Switched to ${methodDisplayName}`;
                 notificationVariant = 'neutral';
               }
 
@@ -709,7 +709,7 @@ export function CalculatorReviewView({
             notificationVariant = 'positive';
           } else if (switchingFromBalance || hasInsufficientBalance) {
             // Switching from Wise to external (insufficient balance)
-            notificationMessage = `Balance too low. Switched to ${methodDisplayName} instead.`;
+            notificationMessage = `Amount exceeds your balance. Switched to ${methodDisplayName}`;
             notificationVariant = 'neutral';
           }
 
@@ -1566,7 +1566,7 @@ export function CalculatorReviewView({
                   {newCustomerMode && !recipient ? (
                     <ChevronDown className="h-4 w-4 text-wise-content-tertiary" />
                   ) : isWiseRecipient(recipient) ? (
-                    <ChevronRight className="h-4 w-4 text-wise-content-tertiary" />
+                    <ChevronDown className="h-4 w-4 text-wise-content-tertiary" />
                   ) : (
                     <Image
                       src="/icons/info-circle.svg"
