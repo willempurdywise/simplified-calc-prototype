@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { ArrowLeft, Lock, ChevronRight, X, Landmark, Building2, CreditCard } from 'lucide-react';
+import { ArrowLeft, Lock, ChevronRight, ChevronDown, X, Landmark, Building2, CreditCard } from 'lucide-react';
 import Button from '@/app/components/Button';
 import { RecipientProfile, isWiseRecipient } from '@/app/utils/recipientData';
 import Image from 'next/image';
@@ -1386,20 +1386,26 @@ export function CalculatorReviewView({
                     )}
                   </>
                 )}
-                <ChevronRight className="h-4 w-4 text-wise-content-tertiary" />
+                <ChevronDown className="h-4 w-4 text-wise-content-tertiary" />
               </button>
             </div>
           </div>
 
           {/* Available balance display - only for cross-currency */}
-          <div className="relative mt-1 overflow-hidden" style={{ minHeight: (showKeyboard && showPaymentMethod && selectedPaymentMethod?.type === 'wise' && !isSameCurrency && WISE_BALANCES[fromCurrency] !== undefined) ? '28px' : '0px' }}>
+          <div className="relative mt-1 overflow-hidden" style={{ minHeight: (showKeyboard && showPaymentMethod && selectedPaymentMethod?.type === 'wise' && !isSameCurrency && selectedPaymentMethod?.balance) ? '28px' : '0px' }}>
             <AnimatePresence>
               {/* Show available balance when using Wise balance - only for cross-currency */}
               {showKeyboard &&
                showPaymentMethod &&
                selectedPaymentMethod?.type === 'wise' &&
                !isSameCurrency &&
-               WISE_BALANCES[fromCurrency] !== undefined && (
+               selectedPaymentMethod?.balance && (() => {
+                 // Parse balance from string like "600.00 GBP" or "10,000.00 GBP"
+                 const balanceMatch = selectedPaymentMethod.balance.match(/^([\d,]+\.?\d*)\s+([A-Z]{3})$/);
+                 if (!balanceMatch) return false;
+                 const balanceAmount = parseFloat(balanceMatch[1].replace(/,/g, ''));
+                 const balanceCurrency = balanceMatch[2];
+                 return (
                 <motion.div
                   key="balance-display"
                   initial={{ y: -28 }}
@@ -1413,17 +1419,17 @@ export function CalculatorReviewView({
                       {'Available: '}
                       <button
                         onClick={() => {
-                          const balanceAmount = WISE_BALANCES[fromCurrency].toString();
-                          onFromAmountChange(balanceAmount);
+                          onFromAmountChange(balanceAmount.toString());
                         }}
                         className="font-semibold text-wise-content-secondary hover:text-wise-content-primary underline cursor-pointer transition-colors"
                       >
-                        {formatAmount(WISE_BALANCES[fromCurrency], fromCurrency)}
+                        {formatAmount(balanceAmount, balanceCurrency)}
                       </button>
                     </div>
                   </div>
                 </motion.div>
-              )}
+                 );
+               })()}
 
             </AnimatePresence>
           </div>
@@ -1558,7 +1564,7 @@ export function CalculatorReviewView({
                   )}
                   <span className="text-sm font-semibold text-wise-content-secondary flex-shrink-0">{toCurrency}</span>
                   {newCustomerMode && !recipient ? (
-                    <ChevronRight className="h-4 w-4 text-wise-content-tertiary" />
+                    <ChevronDown className="h-4 w-4 text-wise-content-tertiary" />
                   ) : isWiseRecipient(recipient) ? (
                     <ChevronRight className="h-4 w-4 text-wise-content-tertiary" />
                   ) : (
