@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { ArrowLeft, Lock, ChevronRight, ChevronDown, X, Landmark, Building2, CreditCard } from 'lucide-react';
+import { ArrowLeft, Lock, ChevronRight, ChevronDown, X, Landmark, Building2, CreditCard, PiggyBank } from 'lucide-react';
 import Button from '@/app/components/Button';
 import { RecipientProfile, isWiseRecipient } from '@/app/utils/recipientData';
 import Image from 'next/image';
@@ -616,6 +616,17 @@ export function CalculatorReviewView({
           const wiseBalance = WISE_BALANCES[fromCurrency] || 0;
           const hasInsufficientBalance = isWiseBalance && amount > wiseBalance;
 
+          // Check if user manually selected a payment method at amount=0, and now there's a cheaper alternative
+          if (hasManualSelection && !shouldAutoSelect && !hasInsufficientBalance) {
+            const cheaperMethodAvailable = checkForCheaperMethod(selectedPaymentMethodId, fromCurrency, amount);
+            if (cheaperMethodAvailable) {
+              // Dismiss any existing payment switch notification
+              setShowPaymentSwitchNotification(false);
+              // Show the cheaper method suggestion banner
+              setShowCheaperMethodBanner(true);
+            }
+          }
+
           if (shouldAutoSelect || hasInsufficientBalance) {
             const defaultMethodId = getDefaultPaymentMethod(fromCurrency, amount);
 
@@ -720,6 +731,17 @@ export function CalculatorReviewView({
       const isWiseBalance = currentMethod?.type === 'wise';
       const wiseBalance = WISE_BALANCES[fromCurrency] || 0;
       const hasInsufficientBalance = isWiseBalance && amount > wiseBalance;
+
+      // Check if user manually selected a payment method and now there's a cheaper alternative
+      if (hasManualSelection && !shouldAutoSelect && !hasInsufficientBalance) {
+        const cheaperMethodAvailable = checkForCheaperMethod(selectedPaymentMethodId, fromCurrency, amount);
+        if (cheaperMethodAvailable) {
+          // Dismiss any existing payment switch notification
+          setShowPaymentSwitchNotification(false);
+          // Show the cheaper method suggestion banner
+          setShowCheaperMethodBanner(true);
+        }
+      }
 
       if (shouldAutoSelect || hasInsufficientBalance) {
         const defaultMethodId = getDefaultPaymentMethod(fromCurrency, amount);
@@ -1241,13 +1263,11 @@ export function CalculatorReviewView({
                   setShowPaymentMethodSelector(true);
                 }}
                 className="rounded-2xl px-4 py-3 flex items-start gap-3 w-full text-left cursor-pointer hover:opacity-90 transition-opacity"
-                style={{ backgroundColor: '#B8F4E8' }}
+                style={{ backgroundColor: '#E0F7F7' }}
               >
                 {/* Piggy Bank Icon - 24x24 */}
                 <div className="flex-shrink-0 w-6 h-6 flex items-center justify-center">
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path fillRule="evenodd" clipRule="evenodd" d="M13.0919 4.11395C12.7464 4.03984 12.3773 4 12 4C10.7799 4 9.63849 4.39488 8.69902 5.06805L7.70711 4.07614C7.31658 3.68562 6.68342 3.68562 6.29289 4.07614C5.90237 4.46667 5.90237 5.09983 6.29289 5.49036L6.90652 6.10399C6.04266 7.2373 5.5 8.65979 5.5 10.2143C5.5 11.0208 5.64652 11.7917 5.91395 12.5H4C3.44772 12.5 3 12.9477 3 13.5V15.5C3 16.0523 3.44772 16.5 4 16.5H5.91395C7.14231 18.8373 9.38104 20.5 12 20.5C15.5899 20.5 18.5 17.5899 18.5 14C18.5 13.4477 18.0523 13 17.5 13C16.9477 13 16.5 13.4477 16.5 14C16.5 16.4853 14.4853 18.5 12 18.5C9.51472 18.5 7.5 16.4853 7.5 14C7.5 11.5147 9.51472 9.5 12 9.5C12.5523 9.5 13 9.05228 13 8.5C13 7.94772 12.5523 7.5 12 7.5C11.3101 7.5 10.6537 7.63978 10.0564 7.89337C10.4736 6.82516 11.4695 6 12.6667 6C13.2189 6 13.6667 6.44772 13.6667 7C13.6667 7.55228 14.1144 8 14.6667 8H18.3333C18.8856 8 19.3333 7.55228 19.3333 7C19.3333 6.44772 19.7811 6 20.3333 6C20.8856 6 21.3333 6.44772 21.3333 7V11C21.3333 11.5523 20.8856 12 20.3333 12H18.6667C18.1144 12 17.6667 11.5523 17.6667 11C17.6667 10.4477 17.2189 10 16.6667 10H15.3333C14.7811 10 14.3333 10.4477 14.3333 11C14.3333 11.5523 14.7811 12 15.3333 12H16.6667C17.7712 12 18.6667 11.1046 18.6667 10H20.3333C21.4379 10 22.3333 9.10457 22.3333 8V7C22.3333 5.89543 21.4379 5 20.3333 5C19.7811 5 19.3333 5.44772 19.3333 6H14.6667C14.3947 5.19864 13.8184 4.54086 13.0919 4.11395ZM14 13C14 12.4477 13.5523 12 13 12C12.4477 12 12 12.4477 12 13C12 13.5523 12.4477 14 13 14C13.5523 14 14 13.5523 14 13Z" fill="#163300"/>
-                  </svg>
+                  <PiggyBank className="h-6 w-6" style={{ color: '#163300' }} />
                 </div>
 
                 {/* Message */}
@@ -1282,8 +1302,9 @@ export function CalculatorReviewView({
               <button
                 ref={paymentMethodRef}
                 onClick={() => {
-                  // Dismiss notification banner when user taps from pill
+                  // Dismiss notification banners when user taps from pill
                   setShowPaymentSwitchNotification(false);
+                  setShowCheaperMethodBanner(false);
 
                   const amount = parseFloat(fromAmount) || 0;
 
@@ -1653,14 +1674,7 @@ export function CalculatorReviewView({
                   ) : isWiseRecipient(recipient) ? (
                     <ChevronDown className="h-4 w-4 text-wise-content-tertiary" />
                   ) : (
-                    <Image
-                      src="/icons/info-circle.svg"
-                      alt="Info"
-                      width={16}
-                      height={16}
-                      className="text-wise-content-tertiary"
-                      style={{ filter: 'opacity(0.6)' }}
-                    />
+                    <ChevronDown className="h-4 w-4 text-wise-content-tertiary" />
                   )}
                 </button>
               </div>
