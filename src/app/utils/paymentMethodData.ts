@@ -281,6 +281,73 @@ export const EXTERNAL_PAYMENT_METHODS: PaymentMethodOption[] = [
     currencies: ['GBP', 'EUR', 'USD'],
     icon: 'mastercard'
   },
+
+  // Australian payment methods (AUD)
+  {
+    id: 'aud-debit-card',
+    paymentMethodName: 'Debit card',
+    bankName: 'Debit card',
+    truncatedDisplay: 'Debit card',
+    type: 'external',
+    currencies: ['AUD'],
+    icon: 'visa',
+    fees: {
+      AUD: '5.50 AUD',
+    },
+    deliveryEstimate: 'Arrives in 1-2 hours',
+  },
+  {
+    id: 'aud-apple-pay',
+    paymentMethodName: 'Apple Pay',
+    bankName: 'Apple Pay',
+    truncatedDisplay: 'Apple Pay',
+    type: 'external',
+    currencies: ['AUD'],
+    icon: 'apple',
+    fees: {
+      AUD: '5.50 AUD',
+    },
+    deliveryEstimate: 'Arrives in 1-2 hours',
+  },
+  {
+    id: 'aud-payid',
+    paymentMethodName: 'PayID',
+    bankName: 'PayID',
+    truncatedDisplay: 'PayID',
+    type: 'external',
+    currencies: ['AUD'],
+    icon: 'building2',
+    fees: {
+      AUD: '3.00 AUD',
+    },
+    deliveryEstimate: 'Arrives by tomorrow',
+  },
+  {
+    id: 'aud-bank-transfer',
+    paymentMethodName: 'Bank transfer',
+    bankName: 'Bank transfer',
+    truncatedDisplay: 'Bank transfer',
+    type: 'external',
+    currencies: ['AUD'],
+    icon: 'building2',
+    fees: {
+      AUD: '3.50 AUD',
+    },
+    deliveryEstimate: 'Arrives in 1-3 days',
+  },
+  {
+    id: 'aud-credit-card',
+    paymentMethodName: 'Credit card',
+    bankName: 'Credit card',
+    truncatedDisplay: 'Credit card',
+    type: 'external',
+    currencies: ['AUD'],
+    icon: 'mastercard',
+    fees: {
+      AUD: '6.00 AUD',
+    },
+    deliveryEstimate: 'Arrives in 1-2 hours',
+  },
 ];
 
 /**

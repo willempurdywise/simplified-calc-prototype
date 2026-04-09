@@ -522,10 +522,13 @@ function SendFlowContent() {
                   <CurrencySelector
                     animationDirection="up"
                       onCurrencySelect={(currency) => {
-                      console.log('Selected currency:', currency, 'context:', currencySelectorContext);
+                      console.log('Selected currency:', currency, 'context:', currencySelectorContext, 'shouldReopen:', shouldReopenPaymentSelector);
                       if (currencySelectorContext === 'from') {
                         setFromCurrency(currency.code);
                         setTempSelectedCurrency(currency.code);
+
+                        // If we should reopen the payment selector (came from "View all"), keep the flag
+                        // so it reopens with the new currency
                       } else {
                         setToCurrency(currency.code);
                       }

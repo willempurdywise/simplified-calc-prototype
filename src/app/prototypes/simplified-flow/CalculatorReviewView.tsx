@@ -541,13 +541,12 @@ export function CalculatorReviewView({
     }
 
     // Track if we're coming from "Enter amount" flow (currency-only state)
+    // IMPORTANT: Capture this BEFORE any flag modifications
     const isComingFromEnterAmount = isReturningFromEnterAmount.current;
 
-    // Reset the flag when amount > 0 (user has entered an amount)
-    // Also reset manual selection flag to allow auto-population
-    if (isReturningFromEnterAmount.current) {
-      console.log('Amount entered after returning from Enter Amount - resetting flags and enabling auto-selection');
-      isReturningFromEnterAmount.current = false;
+    // Don't reset the flag here - let it persist until we actually show the notification
+    // This prevents the flag from being reset during intermediate currency changes
+    if (isReturningFromEnterAmount.current && !showPaymentMethod) {
       setHasManualSelection(false);
     }
 
@@ -606,9 +605,12 @@ export function CalculatorReviewView({
                 // Initial selection after "Enter amount" - not a switch
                 notificationMessage = `We picked the cheapest way to pay for this amount.`;
                 notificationVariant = 'positive';
+                // Reset the flag now that we've shown the notification
+                isReturningFromEnterAmount.current = false;
               } else if (switchingToBalance) {
                 // Switching from external to Wise balance
-                notificationMessage = `Payment method switched to balance to save on fees`;
+                const wiseAccountName = newMethod?.accountName || 'balance';
+                notificationMessage = `Payment switched to Wise ${wiseAccountName} to save on fees`;
                 notificationVariant = 'positive';
               } else if (switchingFromBalance || hasInsufficientBalance) {
                 // Switching from Wise to external (insufficient balance)
@@ -638,6 +640,9 @@ export function CalculatorReviewView({
               setPaymentSwitchMessage(`We picked the cheapest way to pay for this amount.`);
               setPaymentSwitchVariant('positive');
               setShowPaymentSwitchNotification(true);
+
+              // Reset the flag now that we've shown the notification
+              isReturningFromEnterAmount.current = false;
 
               return; // Exit early
             }
@@ -699,7 +704,8 @@ export function CalculatorReviewView({
 
           if (switchingToBalance) {
             // Switching from external to Wise balance
-            notificationMessage = `Payment method switched to balance to save on fees`;
+            const wiseAccountName = newMethod?.accountName || 'balance';
+            notificationMessage = `Payment switched to Wise ${wiseAccountName} to save on fees`;
             notificationVariant = 'positive';
           } else if (switchingFromBalance || hasInsufficientBalance) {
             // Switching from Wise to external (insufficient balance)
@@ -953,6 +959,8 @@ export function CalculatorReviewView({
         return '/flags/Euro.svg';
       case 'USD':
         return '/flags/United States.svg';
+      case 'AUD':
+        return '/flags/Australia.svg';
       case 'SGD':
         return '/flags/Singapore.svg';
       case 'CHF':
@@ -1234,7 +1242,7 @@ export function CalculatorReviewView({
                     transition={{ duration: 0.4, ease: [0.4, 0, 0.2, 1] }}
                     className="flex items-center gap-1 min-w-0"
                   >
-                    {isSameCurrency && selectedPaymentMethod?.type === 'wise' ? (
+                    {selectedPaymentMethod?.type === 'wise' ? (
                       // Wise account: Show overlapping avatars, account name, currency
                       <>
                         <div className="flex items-center relative" style={{ marginRight: '2px' }}>
@@ -2395,8 +2403,6 @@ export function CalculatorReviewView({
             onOtherCurrencyClick?.('from');
           }}
           onEnterAmountClick={(selectedCurrency) => {
-            console.log('Enter amount clicked with currency:', selectedCurrency, 'current fromCurrency:', fromCurrency);
-
             // Close the payment method selector first
             setShowPaymentMethodSelector(false);
 
@@ -2410,7 +2416,6 @@ export function CalculatorReviewView({
             // Update fromCurrency to the selected currency from the currency selector
             // Always update if a currency was selected, even if it appears to match
             if (selectedCurrency) {
-              console.log('Updating currency from', fromCurrency, 'to', selectedCurrency);
               onFromCurrencyChange(selectedCurrency);
             }
 

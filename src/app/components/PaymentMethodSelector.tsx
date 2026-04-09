@@ -22,12 +22,14 @@ interface PaymentMethodSelectorProps {
   onOtherCurrencyClick?: () => void; // Callback when "Other" currency pill is clicked
   hideFees?: boolean; // Hide fee information when amount is 0
   onEnterAmountClick?: (currency: string) => void; // Callback when "Enter amount" is clicked in the info banner (passes selected currency)
+  onCurrencyFromSelectorSelected?: (currency: string) => void; // Callback when currency is selected from full currency selector (for swapping third tab)
 }
 
 export function PaymentMethodSelector({
   selectedMethodId,
   currency,
   onSelect,
+  onCurrencyFromSelectorSelected,
   onClose,
   mode = 'standard',
   amount = 0,
@@ -45,6 +47,7 @@ export function PaymentMethodSelector({
 
   const [activeTab, setActiveTab] = useState<'wise' | 'external'>(defaultTab);
   const [selectedCurrencyFilter, setSelectedCurrencyFilter] = useState<string>(currency);
+  const [thirdCurrency, setThirdCurrency] = useState<string>('EUR'); // Dynamic third currency slot
 
   // Update activeTab when defaultTab prop changes (e.g., when reopening from "Other" flow)
   useEffect(() => {
@@ -55,7 +58,12 @@ export function PaymentMethodSelector({
   useEffect(() => {
     console.log('PaymentMethodSelector: Setting selectedCurrencyFilter to:', currency);
     setSelectedCurrencyFilter(currency);
-  }, [currency, activeTab]);
+
+    // If the selected currency is not in the default tabs (GBP, USD), update the third slot
+    if (currency !== 'GBP' && currency !== 'USD' && currency !== thirdCurrency) {
+      setThirdCurrency(currency);
+    }
+  }, [currency, activeTab, thirdCurrency]);
 
   // Reset currency filter when switching to External tab
   const handleTabChange = (tab: 'wise' | 'external') => {
@@ -90,7 +98,8 @@ export function PaymentMethodSelector({
     : (activeTab === 'wise' ? allWiseMethods : externalMethods);
 
   // Available currencies for filter pills (for this prototype)
-  const availableCurrencies = ['GBP', 'USD', 'EUR'];
+  // Third currency is dynamic and can be swapped via "View all"
+  const availableCurrencies = ['GBP', 'USD', thirdCurrency];
 
   const getFlagPath = (currency: string): string => {
     switch (currency) {
@@ -100,6 +109,8 @@ export function PaymentMethodSelector({
         return '/flags/Euro.svg';
       case 'USD':
         return '/flags/United States.svg';
+      case 'AUD':
+        return '/flags/Australia.svg';
       default:
         return '/flags/United States.svg';
     }
@@ -406,6 +417,8 @@ function WiseAccountGroup({ accountName, methods, selectedMethodId, onSelect }: 
         return '/flags/Euro.svg';
       case 'USD':
         return '/flags/United States.svg';
+      case 'AUD':
+        return '/flags/Australia.svg';
       default:
         return '/flags/United States.svg';
     }
@@ -468,7 +481,7 @@ function PaymentMethodItem({ method, isSelected, onSelect, showGenericOnly = fal
     const nameLower = method.paymentMethodName.toLowerCase();
     
     // If it's a saved method with a bank icon, try to load it
-    if (method.icon && method.icon !== 'visa' && method.icon !== 'mastercard' && method.icon !== 'wise' && method.icon !== 'apple') {
+    if (method.icon && method.icon !== 'visa' && method.icon !== 'mastercard' && method.icon !== 'wise' && method.icon !== 'apple' && method.icon !== 'building2') {
       // Determine country folder based on currency
       const currencyToFolder: Record<string, string> = {
         'GBP': 'uk',

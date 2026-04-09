@@ -42,9 +42,9 @@ export const PAYMENT_METHOD_CONFIG: PaymentMethodConfig = {
     { min: 23000, max: null, methods: ["Bank transfer", "PISP", "SOFORT", "Debit card", "Apple Pay / Google Pay", "Credit card", "IDEAL", "Trustly"] }
   ],
   AUD: [
-    { min: 0, max: 2000, methods: ["Debit card", "Apple Pay / Google Pay", "PayID", "Credit card"] },
-    { min: 2000, max: 39000, methods: ["PayID", "Bank transfer", "Debit card", "Apple Pay / Google Pay", "Credit card"] },
-    { min: 39000, max: null, methods: ["Bank transfer", "PayID", "Debit card", "Apple Pay / Google Pay", "Credit card"] }
+    { min: 0, max: 2000, methods: ["Apple Pay / Google Pay", "Debit card", "PayID", "Bank transfer", "Credit card"] },
+    { min: 2000, max: 39000, methods: ["Apple Pay / Google Pay", "PayID", "Bank transfer", "Debit card", "Credit card"] },
+    { min: 39000, max: null, methods: ["Apple Pay / Google Pay", "Bank transfer", "PayID", "Debit card", "Credit card"] }
   ]
 };
 
