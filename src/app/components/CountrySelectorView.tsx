@@ -127,8 +127,8 @@ export const CountrySelectorView: React.FC<CountrySelectorViewProps> = ({
   );
 
   const renderCountryButton = (country: Country, isPopular: boolean = false) => {
-    // Only popular countries are tappable
-    const isTappable = isPopular;
+    // All countries are now tappable since we auto-map to currency
+    const isTappable = true;
 
     return (
       <motion.button
@@ -242,7 +242,7 @@ export const CountrySelectorView: React.FC<CountrySelectorViewProps> = ({
                 All countries
               </h3>
               <div className="space-y-1">
-                {ALL_COUNTRIES.map(country => renderCountryButton(country, false))}
+                {ALL_COUNTRIES.map(country => renderCountryButton(country, true))}
               </div>
             </div>
           </>
@@ -251,7 +251,7 @@ export const CountrySelectorView: React.FC<CountrySelectorViewProps> = ({
         {searchQuery && (
           <div className="space-y-1">
             {filteredCountries.length > 0 ? (
-              filteredCountries.map(renderCountryButton)
+              filteredCountries.map(country => renderCountryButton(country, true))
             ) : (
               <div className="text-center py-8 text-wise-content-tertiary">
                 No countries found

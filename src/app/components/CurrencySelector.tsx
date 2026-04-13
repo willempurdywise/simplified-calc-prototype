@@ -30,13 +30,50 @@ interface CurrencySelectorProps {
   selectedCountry?: Country | null;
   onCountryChange?: (country: Country) => void;
   useBackIcon?: boolean;
+  hideAllCurrencies?: boolean;
+  hideSearch?: boolean;
+  popularSectionTitle?: string;
+  overlayMode?: boolean;
+  hideHeader?: boolean;
 }
 
-const POPULAR_CURRENCIES: Currency[] = [
+const ALL_POPULAR_CURRENCIES: Currency[] = [
   { code: 'GBP', name: 'British Pound', country: 'United Kingdom', flag: '/flags/United Kingdom.svg' },
   { code: 'USD', name: 'US Dollar', country: 'United States', flag: '/flags/United States.svg' },
   { code: 'EUR', name: 'Euro', country: 'Euro', flag: '/flags/Euro.svg' },
 ];
+
+const getPopularCurrenciesForCountry = (countryCode: string | undefined): Currency[] => {
+  if (!countryCode) {
+    return ALL_POPULAR_CURRENCIES;
+  }
+
+  const currencyMap: { [key: string]: Currency } = {
+    'GBP': ALL_POPULAR_CURRENCIES.find(c => c.code === 'GBP')!,
+    'USD': ALL_POPULAR_CURRENCIES.find(c => c.code === 'USD')!,
+    'EUR': ALL_POPULAR_CURRENCIES.find(c => c.code === 'EUR')!,
+  };
+
+  switch (countryCode) {
+    case 'US':
+      return [currencyMap['USD'], currencyMap['EUR'], currencyMap['GBP']];
+    case 'GB':
+      return [currencyMap['GBP'], currencyMap['USD'], currencyMap['EUR']];
+    case 'FR':
+    case 'DE':
+    case 'AT':
+    case 'BE':
+    case 'ES':
+    case 'FI':
+    case 'IE':
+    case 'IT':
+    case 'NL':
+    case 'PT':
+      return [currencyMap['EUR'], currencyMap['USD'], currencyMap['GBP']];
+    default:
+      return ALL_POPULAR_CURRENCIES;
+  }
+};
 
 const ALL_CURRENCIES: Currency[] = [
   { code: 'AUD', name: 'Australian Dollar', country: 'Australia', flag: '/flags/Australia.svg' },
@@ -108,10 +145,18 @@ export const CurrencySelector: React.FC<CurrencySelectorProps> = ({
   showCountrySelector = false,
   selectedCountry = null,
   onCountryChange,
-  useBackIcon = false
+  useBackIcon = false,
+  hideAllCurrencies = false,
+  hideSearch = false,
+  popularSectionTitle = 'Popular',
+  overlayMode = false,
+  hideHeader = false
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [showCountryModal, setShowCountryModal] = useState(false);
+  const [modalDirection, setModalDirection] = useState<'forward' | 'backward'>('forward');
+
+  const popularCurrencies = getPopularCurrenciesForCountry(selectedCountry?.code);
 
   const springTransition = {
     type: "spring" as const,
@@ -142,10 +187,21 @@ export const CurrencySelector: React.FC<CurrencySelectorProps> = ({
   );
 
   const handleCountrySelect = (country: Country) => {
+    setModalDirection('backward');
     setShowCountryModal(false);
     if (onCountryChange) {
       onCountryChange(country);
     }
+  };
+
+  const handleOpenCountryModal = () => {
+    setModalDirection('forward');
+    setShowCountryModal(true);
+  };
+
+  const handleCloseCountryModal = () => {
+    setModalDirection('backward');
+    setShowCountryModal(false);
   };
 
   const renderCurrencyButton = (currency: Currency, isTappable: boolean = false) => {
@@ -176,66 +232,81 @@ export const CurrencySelector: React.FC<CurrencySelectorProps> = ({
     );
   };
 
+  const horizontalSlideVariants = {
+    hiddenRight: {
+      x: "100%",
+      transition: springTransition
+    },
+    hiddenLeft: {
+      x: "-100%",
+      transition: springTransition
+    },
+    visible: {
+      x: 0,
+      transition: springTransition
+    },
+    exitRight: {
+      x: "100%",
+      transition: springTransition
+    },
+    exitLeft: {
+      x: "-100%",
+      transition: springTransition
+    }
+  };
+
   return (
     <motion.div
-      key="currency-selector"
-      className="absolute inset-0 bg-wise-background-screen flex flex-col z-50"
-      style={{ borderTopLeftRadius: '2.5rem', borderTopRightRadius: '2.5rem' }}
+      key="currency-selector-container"
+      className={overlayMode ? "absolute left-0 right-0 bottom-0 bg-wise-background-screen flex flex-col z-50 overflow-hidden" : "absolute inset-0 bg-wise-background-screen flex flex-col z-50 overflow-hidden"}
+      style={overlayMode ? { top: '44px', borderTopLeftRadius: '2.5rem', borderTopRightRadius: '2.5rem' } : { borderTopLeftRadius: '2.5rem', borderTopRightRadius: '2.5rem' }}
       variants={disableAnimations ? {} : slideVariants}
       initial={disableAnimations ? false : "hidden"}
       animate={disableAnimations ? false : "visible"}
       exit={disableAnimations ? false : "exit"}
     >
+      <div className="relative flex-1 overflow-hidden">
+        <AnimatePresence mode="wait" initial={false} custom={modalDirection}>
+          {!showCountryModal ? (
+            <motion.div
+              key="currency-view"
+              custom={modalDirection}
+              variants={horizontalSlideVariants}
+              initial={modalDirection === 'backward' ? 'hiddenLeft' : 'visible'}
+              animate="visible"
+              exit="exitLeft"
+              className="absolute inset-0 bg-wise-background-screen flex flex-col"
+            >
       {/* Header - Close/Back Button */}
-      <div className="px-4 py-4 flex justify-start items-center flex-shrink-0">
-        <Button variant="neutral-grey" size="medium" iconOnly onClick={onClose}>
-          {useBackIcon ? (
-            <ArrowLeft className="h-5 w-5" />
-          ) : (
-            <X className="h-6 w-6" />
-          )}
-        </Button>
-      </div>
-
-      {/* Title - Left aligned */}
-      <div className="px-4 pt-2 pb-4 text-left">
-        <h1 className="text-wise-content-primary font-semibold" style={{ fontFamily: 'Inter, sans-serif', fontSize: '1.75rem', lineHeight: '2rem', letterSpacing: '-0.021em', textTransform: 'none' }}>
-          {title}
-        </h1>
-      </div>
-
-      {/* Search bar */}
-      <div className="px-4 pt-2 pb-4">
-        <SearchInput
-          value={searchQuery}
-          onChange={setSearchQuery}
-          placeholder="Search for a currency / country"
-        />
-      </div>
-
-      {/* Country Selector Section - Only show when showCountrySelector is true */}
-      {showCountrySelector && selectedCountry && (
-        <div className="px-4 pb-4 pt-2">
-          <p className="text-xs font-semibold text-wise-content-tertiary uppercase tracking-wider mb-3">
-            Country sending to
-          </p>
-          <div className="w-full flex items-center gap-4 px-1 py-4 rounded-xl">
-            <div className="w-10 h-10 rounded-full overflow-hidden flex-shrink-0 flex items-center justify-center bg-wise-background-neutral">
-              <Image
-                src={selectedCountry.flag}
-                alt={selectedCountry.name}
-                width={40}
-                height={40}
-                className="object-cover"
-              />
-            </div>
-            <div className="flex-1 text-left">
-              <p className="font-semibold text-wise-content-primary">{selectedCountry.name}</p>
-            </div>
-            <Button variant="neutral" size="small" onClick={() => setShowCountryModal(true)}>
-              Change
+      {!hideHeader && (
+        <>
+          <div className="px-4 py-4 flex justify-start items-center flex-shrink-0">
+            <Button variant="neutral-grey" size="medium" iconOnly onClick={onClose}>
+              {useBackIcon ? (
+                <ArrowLeft className="h-5 w-5" />
+              ) : (
+                <X className="h-6 w-6" />
+              )}
             </Button>
           </div>
+
+          {/* Title - Left aligned */}
+          <div className="px-4 pt-2 pb-4 text-left">
+            <h1 className="text-wise-content-primary font-semibold" style={{ fontFamily: 'Inter, sans-serif', fontSize: '1.75rem', lineHeight: '2rem', letterSpacing: '-0.021em', textTransform: 'none' }}>
+              {title}
+            </h1>
+          </div>
+        </>
+      )}
+
+      {/* Search bar - hide if hideSearch is true */}
+      {!hideSearch && (
+        <div className="px-4 pt-2 pb-4">
+          <SearchInput
+            value={searchQuery}
+            onChange={setSearchQuery}
+            placeholder="Search for a currency / country"
+          />
         </div>
       )}
 
@@ -246,22 +317,50 @@ export const CurrencySelector: React.FC<CurrencySelectorProps> = ({
             {/* Popular section */}
             <div className="mb-4">
               <h3 className="text-xs font-semibold text-wise-content-tertiary uppercase tracking-wider mb-3">
-                Popular
+                {popularSectionTitle}
               </h3>
               <div className="space-y-0">
-                {POPULAR_CURRENCIES.map(currency => renderCurrencyButton(currency, true))}
+                {popularCurrencies.map(currency => renderCurrencyButton(currency, true))}
               </div>
             </div>
 
-            {/* All currencies section */}
-            <div>
-              <h3 className="text-xs font-semibold text-wise-content-tertiary uppercase tracking-wider mb-3">
-                All currencies
-              </h3>
-              <div className="space-y-0">
-                {ALL_CURRENCIES.map(currency => renderCurrencyButton(currency, !onlyPopularTappable))}
+            {/* Country Selector Section - Only show when showCountrySelector is true */}
+            {showCountrySelector && selectedCountry && (
+              <div className="pb-4 pt-2">
+                <p className="text-xs font-semibold text-wise-content-tertiary uppercase tracking-wider mb-3">
+                  Country sending to
+                </p>
+                <div className="w-full flex items-center gap-4 px-1 py-4 rounded-xl">
+                  <div className="w-10 h-10 rounded-full overflow-hidden flex-shrink-0 flex items-center justify-center bg-wise-background-neutral">
+                    <Image
+                      src={selectedCountry.flag}
+                      alt={selectedCountry.name}
+                      width={40}
+                      height={40}
+                      className="object-cover"
+                    />
+                  </div>
+                  <div className="flex-1 text-left">
+                    <p className="font-semibold text-wise-content-primary">{selectedCountry.name}</p>
+                  </div>
+                  <Button variant="neutral" size="small" onClick={handleOpenCountryModal}>
+                    Change
+                  </Button>
+                </div>
               </div>
-            </div>
+            )}
+
+            {/* All currencies section - hide if hideAllCurrencies is true */}
+            {!hideAllCurrencies && (
+              <div>
+                <h3 className="text-xs font-semibold text-wise-content-tertiary uppercase tracking-wider mb-3">
+                  All currencies
+                </h3>
+                <div className="space-y-0">
+                  {ALL_CURRENCIES.map(currency => renderCurrencyButton(currency, !onlyPopularTappable))}
+                </div>
+              </div>
+            )}
           </>
         )}
 
@@ -269,7 +368,7 @@ export const CurrencySelector: React.FC<CurrencySelectorProps> = ({
           <div className="space-y-0">
             {filteredCurrencies.length > 0 ? (
               filteredCurrencies.map(currency => {
-                const isPopular = POPULAR_CURRENCIES.some(p => p.code === currency.code);
+                const isPopular = popularCurrencies.some(p => p.code === currency.code);
                 return renderCurrencyButton(currency, onlyPopularTappable ? isPopular : true);
               })
             ) : (
@@ -280,43 +379,21 @@ export const CurrencySelector: React.FC<CurrencySelectorProps> = ({
           </div>
         )}
       </div>
-
-      {/* Country Selector Modal */}
-      <AnimatePresence>
-        {showCountryModal && (
-          <>
-            {/* Overlay */}
+            </motion.div>
+          ) : (
             <motion.div
-              className="absolute inset-0 bg-black z-[60]"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 0.4 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.2 }}
-              onClick={() => setShowCountryModal(false)}
-            />
-
-            {/* Modal Sheet */}
-            <motion.div
-              className="absolute left-0 right-0 bottom-0 bg-wise-background-screen flex flex-col z-[70]"
-              style={{
-                top: '88px',
-                borderTopLeftRadius: '2.5rem',
-                borderTopRightRadius: '2.5rem'
-              }}
-              initial={{ y: '100%' }}
-              animate={{ y: 0 }}
-              exit={{ y: '100%' }}
-              transition={{
-                type: "spring",
-                stiffness: 400,
-                damping: 40,
-                mass: 0.8
-              }}
+              key="country-view"
+              custom={modalDirection}
+              variants={horizontalSlideVariants}
+              initial="hiddenRight"
+              animate="visible"
+              exit="exitRight"
+              className="absolute inset-0 bg-wise-background-screen flex flex-col"
             >
               {/* Header */}
               <div className="px-4 py-4 flex justify-start items-center flex-shrink-0">
-                <Button variant="neutral-grey" size="medium" iconOnly onClick={() => setShowCountryModal(false)}>
-                  <X className="h-6 w-6" />
+                <Button variant="neutral-grey" size="medium" iconOnly onClick={handleCloseCountryModal}>
+                  <ArrowLeft className="h-5 w-5" />
                 </Button>
               </div>
 
@@ -389,9 +466,9 @@ export const CurrencySelector: React.FC<CurrencySelectorProps> = ({
                 </div>
               </div>
             </motion.div>
-          </>
-        )}
-      </AnimatePresence>
+          )}
+        </AnimatePresence>
+      </div>
     </motion.div>
   );
 };

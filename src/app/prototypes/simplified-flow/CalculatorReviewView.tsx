@@ -1396,10 +1396,11 @@ export function CalculatorReviewView({
                             ) : selectedPaymentMethod?.icon &&
                                selectedPaymentMethod.icon !== 'visa' &&
                                selectedPaymentMethod.icon !== 'mastercard' &&
-                               selectedPaymentMethod.icon !== 'apple' ? (
+                               selectedPaymentMethod.icon !== 'apple' &&
+                               selectedPaymentMethod.icon !== 'building2' ? (
                               // External bank with actual bank icon
                               <Image
-                                src={`/banks/${fromCurrency === 'USD' ? 'us' : fromCurrency === 'EUR' ? 'ger' : 'uk'}/${selectedPaymentMethod.icon}.webp`}
+                                src={`/banks/${fromCurrency === 'USD' ? 'us' : fromCurrency === 'EUR' ? 'ger' : fromCurrency === 'AUD' ? 'au' : 'uk'}/${selectedPaymentMethod.icon}.webp`}
                                 alt={paymentMethodName}
                                 width={24}
                                 height={24}
@@ -2427,8 +2428,19 @@ export function CalculatorReviewView({
       )}
 
       {/* Payment Method Selector Modal */}
-      {showPaymentMethodSelector && (
-        <PaymentMethodSelector
+      <AnimatePresence>
+        {showPaymentMethodSelector && (
+          <>
+            {/* Backdrop overlay */}
+            <motion.div
+              className="absolute inset-0 bg-black z-40"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 0.5 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              onClick={() => setShowPaymentMethodSelector(false)}
+            />
+            <PaymentMethodSelector
           selectedMethodId={newCustomerMode ? (hasManualSelection ? selectedNewCustomerPaymentMethodId : '') : (parseFloat(fromAmount) > 0 ? selectedPaymentMethodId : '')}
           currency={shouldReopenPaymentSelector ? (selectedCurrencyFromSelector || fromCurrency) : fromCurrency}
           defaultTab={cameFromOtherTab ? "external" : undefined}
@@ -2523,18 +2535,34 @@ export function CalculatorReviewView({
             // Close the payment method selector first
             setShowPaymentMethodSelector(false);
 
-            // Set flag to prevent auto-population of payment method
-            isReturningFromEnterAmount.current = true;
-
-            // Hide payment method to show only currency in the from pill
-            setShowPaymentMethod(false);
-            setShowPaymentMethodSkeleton(false);
+            // Map currency to saved payment method
+            const currencyToPaymentMethod: Record<string, string> = {
+              'GBP': 'barclays-gbp',
+              'USD': 'bofa-usd',
+              'EUR': 'deutsche-bank-eur',
+              'AUD': 'aud-bank-transfer'
+            };
 
             // Update fromCurrency to the selected currency from the currency selector
-            // Always update if a currency was selected, even if it appears to match
             if (selectedCurrency) {
               onFromCurrencyChange(selectedCurrency);
+
+              // Set the appropriate payment method for this currency
+              const paymentMethodId = currencyToPaymentMethod[selectedCurrency] || 'barclays-gbp';
+
+              if (newCustomerMode) {
+                setSelectedNewCustomerPaymentMethodId(paymentMethodId);
+                setHasManualSelection(true);
+                setShowPaymentMethod(true);
+                setShowPaymentMethodSkeleton(false);
+              } else {
+                // Existing customer mode - use the callback prop
+                onPaymentMethodChange(paymentMethodId);
+              }
             }
+
+            // Reset the flag since we're populating a payment method
+            isReturningFromEnterAmount.current = false;
 
             // Focus on the from input when "Enter amount" is clicked
             setFocusedInput('from');
@@ -2546,7 +2574,9 @@ export function CalculatorReviewView({
             }, 100);
           }}
         />
-      )}
+          </>
+        )}
+      </AnimatePresence>
 
       {/* Currency Selector Modal - For existing customer at amount zero with feature flag */}
       {showCurrencySelector && (

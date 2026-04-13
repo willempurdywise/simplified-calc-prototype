@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { X, Check, ChevronRight, CreditCard, Building2, Smartphone, ArrowRight } from 'lucide-react';
+import { X, Check, ChevronRight, CreditCard, Building2, Smartphone, ArrowRight, ArrowLeft } from 'lucide-react';
 import Image from 'next/image';
 import Button from '@/app/components/Button';
 import {
@@ -9,6 +9,8 @@ import {
   getAllPaymentMethods,
 } from '@/app/utils/paymentMethodData';
 import { getAllNewCustomerPaymentMethods, NewCustomerPaymentMethod } from '@/app/utils/newCustomerPaymentRules';
+import { CurrencySelector } from './CurrencySelector';
+import { CURRENCIES as ALL_CURRENCIES } from '@/app/utils/currencyService';
 
 interface PaymentMethodSelectorProps {
   selectedMethodId: string;
@@ -48,14 +50,23 @@ export function PaymentMethodSelector({
   const [activeTab, setActiveTab] = useState<'wise' | 'external'>(defaultTab);
   const [selectedCurrencyFilter, setSelectedCurrencyFilter] = useState<string>(currency);
   const [thirdCurrency, setThirdCurrency] = useState<string>('EUR'); // Dynamic third currency slot
+  const [showCurrencySelector, setShowCurrencySelector] = useState(false);
+  const [modalDirection, setModalDirection] = useState<'forward' | 'backward'>('forward');
+  const manualCurrencySelection = useRef(false);
 
   // Update activeTab when defaultTab prop changes (e.g., when reopening from "Other" flow)
   useEffect(() => {
     setActiveTab(defaultTab);
   }, [defaultTab]);
 
-  // Update currency filter when currency or activeTab changes
+  // Update currency filter when currency changes (but not when manually selected)
   useEffect(() => {
+    // Skip if user manually selected a currency
+    if (manualCurrencySelection.current) {
+      manualCurrencySelection.current = false; // Reset flag
+      return;
+    }
+
     console.log('PaymentMethodSelector: Setting selectedCurrencyFilter to:', currency);
     setSelectedCurrencyFilter(currency);
 
@@ -63,7 +74,7 @@ export function PaymentMethodSelector({
     if (currency !== 'GBP' && currency !== 'USD' && currency !== thirdCurrency) {
       setThirdCurrency(currency);
     }
-  }, [currency, activeTab, thirdCurrency]);
+  }, [currency, thirdCurrency]);
 
   // Reset currency filter when switching to External tab
   const handleTabChange = (tab: 'wise' | 'external') => {
@@ -121,15 +132,98 @@ export function PaymentMethodSelector({
     onSelect(methodId, activeTab === 'external' ? selectedCurrencyFilter : undefined);
   };
 
+  const springTransition = {
+    type: "spring" as const,
+    stiffness: 400,
+    damping: 40,
+    mass: 0.8
+  };
+
+  const horizontalSlideVariants = {
+    hiddenRight: {
+      x: "100%",
+      transition: springTransition
+    },
+    hiddenLeft: {
+      x: "-100%",
+      transition: springTransition
+    },
+    visible: {
+      x: 0,
+      transition: springTransition
+    },
+    exitRight: {
+      x: "100%",
+      transition: springTransition
+    },
+    exitLeft: {
+      x: "-100%",
+      transition: springTransition
+    }
+  };
+
+  const handleOpenCurrencySelector = () => {
+    setModalDirection('forward');
+    setShowCurrencySelector(true);
+  };
+
+  const handleCloseCurrencySelector = () => {
+    setModalDirection('backward');
+    setShowCurrencySelector(false);
+  };
+
+  const handleCurrencySelect = (currency: { code: string }) => {
+    console.log('Currency selected from View all:', currency.code);
+
+    // Mark this as a manual selection to prevent useEffect override
+    manualCurrencySelection.current = true;
+
+    // Notify parent about currency change (for new customer mode)
+    if (mode === 'new-customer' && onCurrencyChange) {
+      onCurrencyChange(currency.code);
+    }
+
+    // If it's not in the default tabs (GBP, USD), update the third slot FIRST
+    // This ensures the currency pill exists before we try to select it
+    if (currency.code !== 'GBP' && currency.code !== 'USD' && currency.code !== thirdCurrency) {
+      setThirdCurrency(currency.code);
+    }
+
+    // Update the selected currency filter to show payment methods for this currency
+    setSelectedCurrencyFilter(currency.code);
+
+    // Switch to External tab since we're selecting a currency (external payments are currency-specific)
+    if (mode === 'standard') {
+      setActiveTab('external');
+    }
+
+    // Slide back to payment method view
+    setModalDirection('backward');
+    setShowCurrencySelector(false);
+  };
+
   return (
-    <div className="absolute inset-0 z-50">
+    <div className="absolute left-0 right-0 bottom-0 z-50" style={{ top: '44px' }}>
       <motion.div
         initial={{ y: '100%' }}
         animate={{ y: 0 }}
         exit={{ y: '100%' }}
         transition={{ duration: 0.3, ease: [0.4, 0, 0.2, 1] }}
         className="absolute inset-0 bg-white overflow-hidden flex flex-col"
+        style={{ borderTopLeftRadius: '2.5rem', borderTopRightRadius: '2.5rem' }}
       >
+        <div className="relative flex-1 overflow-hidden">
+          <AnimatePresence mode="wait" initial={false} custom={modalDirection}>
+            {!showCurrencySelector ? (
+              <motion.div
+                key="payment-method-view"
+                custom={modalDirection}
+                variants={horizontalSlideVariants}
+                initial={modalDirection === 'backward' ? 'hiddenLeft' : 'visible'}
+                animate="visible"
+                exit="exitLeft"
+                className="absolute inset-0 bg-white flex flex-col"
+              >
       {/* Header - Close Button */}
       <div className="px-4 py-4 flex justify-start items-center flex-shrink-0">
         <Button variant="neutral-grey" size="medium" iconOnly onClick={onClose}>
@@ -179,7 +273,7 @@ export function PaymentMethodSelector({
                   </button>
                 ))}
                 <button
-                  onClick={() => onOtherCurrencyClick?.()}
+                  onClick={handleOpenCurrencySelector}
                   className="flex flex-col items-center gap-2 pb-2 pt-4 rounded-2xl flex-1 max-w-[104px] transition-all bg-transparent hover:bg-wise-background-neutral"
                 >
                   <div className="w-14 h-14 rounded-full flex items-center justify-center border-[1.167px] border-wise-border-neutral">
@@ -265,7 +359,7 @@ export function PaymentMethodSelector({
                       );
                     })}
                     <button
-                      onClick={() => onOtherCurrencyClick?.()}
+                      onClick={handleOpenCurrencySelector}
                       className="flex flex-col items-center gap-2 pb-2 pt-4 rounded-2xl flex-1 max-w-[104px] transition-all bg-transparent hover:bg-wise-background-neutral"
                     >
                       <div className="w-14 h-14 rounded-full flex items-center justify-center border-[1.167px] border-wise-border-neutral">
@@ -384,7 +478,30 @@ export function PaymentMethodSelector({
                   )}
                 </div>
               )}
-            </motion.div>
+              </motion.div>
+          </AnimatePresence>
+        </div>
+              </motion.div>
+            ) : (
+              <motion.div
+                key="currency-selector-view"
+                custom={modalDirection}
+                variants={horizontalSlideVariants}
+                initial="hiddenRight"
+                animate="visible"
+                exit="exitRight"
+                className="absolute inset-0 bg-white flex flex-col"
+              >
+                <CurrencySelector
+                  onCurrencySelect={handleCurrencySelect}
+                  onClose={handleCloseCurrencySelector}
+                  animationDirection="up"
+                  disableAnimations={true}
+                  useBackIcon={true}
+                  overlayMode={false}
+                />
+              </motion.div>
+            )}
           </AnimatePresence>
         </div>
       </motion.div>

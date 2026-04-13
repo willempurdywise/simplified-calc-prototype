@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { CurrencySelector } from '../../components/CurrencySelector';
 import { CountrySelectorView } from '../../components/CountrySelectorView';
+import { getCurrencyForCountry } from '@/app/utils/countryToCurrency';
 
 interface Country {
   code: string;
@@ -77,15 +78,9 @@ export function NewCustomerSetupView({
   const handleCountrySelect = (country: { code: string; name: string; flag: string }) => {
     console.log('Country selected:', country.code);
 
-    // Map country to currency
-    const countryCurrencyMap: { [key: string]: string } = {
-      'GB': 'GBP',
-      'US': 'USD',
-      'FR': 'EUR',
-      'DE': 'EUR',
-    };
-
-    const countryCurrency = countryCurrencyMap[country.code] || 'GBP';
+    // Automatically map country to its local currency
+    const countryCurrency = getCurrencyForCountry(country.code);
+    console.log('Auto-mapped currency:', countryCurrency);
 
     // Store country and currency
     const countryWithCurrency: Country = {
@@ -97,8 +92,10 @@ export function NewCustomerSetupView({
 
     setSelectedCountry(countryWithCurrency);
     setSelectedCurrency(countryCurrency);
-    setDirection('forward');
-    setCurrentStep('currency');
+
+    // Automatically complete setup with the mapped currency
+    console.log('Completing with currency:', countryCurrency, 'and country:', countryWithCurrency);
+    onComplete(countryCurrency, countryWithCurrency);
   };
 
   const handleCountryChange = (country: Country) => {

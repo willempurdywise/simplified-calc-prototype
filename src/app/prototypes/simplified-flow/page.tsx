@@ -17,6 +17,7 @@ import { CurrencySelector } from '@/app/components/CurrencySelector';
 import { AddRecipientMultiStepView } from './AddRecipientMultiStepView';
 import { PayByCardView } from './PayByCardView';
 import { NewCustomerSetupView } from './NewCustomerSetupView';
+import { getCurrencyForCountry } from '@/app/utils/countryToCurrency';
 
 export type SendFlowStep = 'home' | 'launchpad' | 'recipient' | 'country-selector' | 'calculator' | 'review' | 'success';
 export type AddRecipientStep = 'add-recipient' | 'recipient-type' | 'recipient-details' | null;
@@ -470,37 +471,29 @@ function SendFlowContent() {
                     onCountrySelect={(country) => {
                       console.log('Selected country:', country);
 
-                      // Map country to currency
-                      const countryToCurrency: Record<string, string> = {
-                        'GB': 'GBP',
-                        'FR': 'EUR',
-                        'DE': 'EUR',
-                        'US': 'USD'
-                      };
+                      // Automatically map country to its local currency
+                      const recipientCurrency = getCurrencyForCountry(country.code);
+                      console.log('Auto-mapped currency:', recipientCurrency);
 
-                      const recipientCurrency = countryToCurrency[country.code];
-
-                      if (recipientCurrency) {
-                        if (showCountrySelectorOverlay) {
-                          // Coming from calculator overlay - just update recipient currency and close overlay
-                          setToCurrency(recipientCurrency);
-                          setShowCountrySelectorOverlay(false);
-                        } else if (previousStep === 'calculator') {
-                          // Coming from calculator via currentStep - update currency and return
-                          setToCurrency(recipientCurrency);
-                          setDirection('forward');
-                          setCurrentStep('calculator');
-                        } else {
-                          // Coming from home - set up new customer flow
-                          setFromCurrency('GBP');
-                          setToCurrency(recipientCurrency);
-                          setFromAmount('0');
-                          setToAmount('0');
-                          setSelectedPaymentMethodId('');
-                          setPreviousStep('country-selector');
-                          setDirection('forward');
-                          setCurrentStep('calculator');
-                        }
+                      if (showCountrySelectorOverlay) {
+                        // Coming from calculator overlay - just update recipient currency and close overlay
+                        setToCurrency(recipientCurrency);
+                        setShowCountrySelectorOverlay(false);
+                      } else if (previousStep === 'calculator') {
+                        // Coming from calculator via currentStep - update currency and return
+                        setToCurrency(recipientCurrency);
+                        setDirection('forward');
+                        setCurrentStep('calculator');
+                      } else {
+                        // Coming from home - set up new customer flow
+                        setFromCurrency('GBP');
+                        setToCurrency(recipientCurrency);
+                        setFromAmount('0');
+                        setToAmount('0');
+                        setSelectedPaymentMethodId('');
+                        setPreviousStep('country-selector');
+                        setDirection('forward');
+                        setCurrentStep('calculator');
                       }
                     }}
                     onClose={() => {
@@ -519,32 +512,47 @@ function SendFlowContent() {
               {/* Currency Selector Overlay - For new customers and existing customer "Other" */}
               <AnimatePresence>
                 {showCurrencySelectorOverlay && (
-                  <CurrencySelector
-                    animationDirection="up"
-                      onCurrencySelect={(currency) => {
-                      console.log('Selected currency:', currency, 'context:', currencySelectorContext, 'shouldReopen:', shouldReopenPaymentSelector);
-                      if (currencySelectorContext === 'from') {
-                        setFromCurrency(currency.code);
-                        setTempSelectedCurrency(currency.code);
+                  <>
+                    {/* Backdrop overlay */}
+                    <motion.div
+                      className="absolute inset-0 bg-black z-40"
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 0.5 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: 0.2 }}
+                      onClick={() => setShowCurrencySelectorOverlay(false)}
+                    />
+                    <CurrencySelector
+                      animationDirection="up"
+                        onCurrencySelect={(currency) => {
+                        console.log('Selected currency:', currency, 'context:', currencySelectorContext, 'shouldReopen:', shouldReopenPaymentSelector);
+                        if (currencySelectorContext === 'from') {
+                          setFromCurrency(currency.code);
+                          setTempSelectedCurrency(currency.code);
 
-                        // If we should reopen the payment selector (came from "View all"), keep the flag
-                        // so it reopens with the new currency
-                      } else {
-                        setToCurrency(currency.code);
-                      }
-                      setShowCurrencySelectorOverlay(false);
-                    }}
-                    onClose={() => {
-                      setShowCurrencySelectorOverlay(false);
-                    }}
-                    showCountrySelector={newCustomerMode && currencySelectorContext === 'to'}
-                    selectedCountry={selectedCountryForCalculator}
-                    onCountryChange={(country) => {
-                      console.log('Country changed in calculator:', country);
-                      setSelectedCountryForCalculator(country);
-                      setToCurrency(country.currency);
-                    }}
-                  />
+                          // If we should reopen the payment selector (came from "View all"), keep the flag
+                          // so it reopens with the new currency
+                        } else {
+                          setToCurrency(currency.code);
+                        }
+                        setShowCurrencySelectorOverlay(false);
+                      }}
+                      onClose={() => {
+                        setShowCurrencySelectorOverlay(false);
+                      }}
+                      showCountrySelector={newCustomerMode && currencySelectorContext === 'to'}
+                      selectedCountry={selectedCountryForCalculator}
+                      onCountryChange={(country) => {
+                        console.log('Country changed in calculator:', country);
+                        setSelectedCountryForCalculator(country);
+                        setToCurrency(country.currency);
+                      }}
+                      hideAllCurrencies={newCustomerMode && currencySelectorContext === 'to'}
+                      hideSearch={newCustomerMode && currencySelectorContext === 'to'}
+                      popularSectionTitle={newCustomerMode && currencySelectorContext === 'to' ? "Available for country / region" : "Popular"}
+                      overlayMode={true}
+                    />
+                  </>
                 )}
               </AnimatePresence>
 

@@ -284,6 +284,19 @@ export const EXTERNAL_PAYMENT_METHODS: PaymentMethodOption[] = [
 
   // Australian payment methods (AUD)
   {
+    id: 'aud-bank-transfer',
+    paymentMethodName: 'Bank transfer',
+    bankName: 'Bank transfer',
+    truncatedDisplay: 'Bank transfer',
+    type: 'external',
+    currencies: ['AUD'],
+    icon: 'building2',
+    fees: {
+      AUD: '3.50 AUD',
+    },
+    deliveryEstimate: 'Arrives in 1-3 days',
+  },
+  {
     id: 'aud-debit-card',
     paymentMethodName: 'Debit card',
     bankName: 'Debit card',
@@ -321,19 +334,6 @@ export const EXTERNAL_PAYMENT_METHODS: PaymentMethodOption[] = [
       AUD: '3.00 AUD',
     },
     deliveryEstimate: 'Arrives by tomorrow',
-  },
-  {
-    id: 'aud-bank-transfer',
-    paymentMethodName: 'Bank transfer',
-    bankName: 'Bank transfer',
-    truncatedDisplay: 'Bank transfer',
-    type: 'external',
-    currencies: ['AUD'],
-    icon: 'building2',
-    fees: {
-      AUD: '3.50 AUD',
-    },
-    deliveryEstimate: 'Arrives in 1-3 days',
   },
   {
     id: 'aud-credit-card',

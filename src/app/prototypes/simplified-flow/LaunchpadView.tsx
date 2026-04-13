@@ -287,31 +287,10 @@ export function LaunchpadView({ onStartSend, direction = 'forward', onSwitchToNe
         </div>
 
         {/* Switch to New Customer Button */}
-        <div className="pb-4 flex justify-center">
+        <div className="pb-32 flex justify-center">
           <Button variant="secondary-neutral" size="medium" onClick={onSwitchToNewCustomer || (() => console.log('clicked'))} className="bg-wise-background-neutral">
             Switch to new customer
           </Button>
-        </div>
-
-        {/* Auto Populate Payment Method Toggle */}
-        <div className="pb-32 flex justify-center">
-          <button
-            onClick={onAutoPopulateToggle}
-            className="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-wise-background-neutral transition-colors"
-          >
-            <span className="text-sm font-normal text-wise-content-secondary">Auto populate payment method</span>
-            <div
-              className="relative w-12 h-7 rounded-full transition-colors"
-              style={{ backgroundColor: autoPopulatePaymentMethod ? '#163300' : '#E2E5E0' }}
-            >
-              <div
-                className="absolute top-0.5 w-6 h-6 bg-white rounded-full shadow-sm transition-transform"
-                style={{
-                  left: autoPopulatePaymentMethod ? '22px' : '2px'
-                }}
-              />
-            </div>
-          </button>
         </div>
       </div>
 
