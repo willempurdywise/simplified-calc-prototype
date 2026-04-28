@@ -16,6 +16,8 @@ interface HomeMainViewProps {
   isExiting?: boolean;
   disableInternalCountrySelector?: boolean;
   onSwitchToExistingCustomer?: () => void;
+  newCustomerOption?: 1 | 2;
+  onNewCustomerOptionChange?: (option: 1 | 2) => void;
 }
 
 export const HomeMainView = React.memo(function HomeMainView({
@@ -24,7 +26,9 @@ export const HomeMainView = React.memo(function HomeMainView({
   animationDirection,
   isExiting = false,
   disableInternalCountrySelector = false,
-  onSwitchToExistingCustomer
+  onSwitchToExistingCustomer,
+  newCustomerOption = 1,
+  onNewCustomerOptionChange
 }: HomeMainViewProps) {
   const researchConfig = metaResearchService.getConfiguration();
   const balanceConfig = metaResearchService.getBalanceConfiguration();
@@ -392,10 +396,34 @@ export const HomeMainView = React.memo(function HomeMainView({
           )}
 
           {/* Switch to Existing Customer Button */}
-          <div className="pb-32 flex justify-center">
+          <div className="pb-32 flex flex-col items-center gap-3">
             <Button variant="secondary-neutral" size="medium" onClick={onSwitchToExistingCustomer || (() => console.log('clicked'))} className="bg-wise-background-neutral">
               Switch to existing customer
             </Button>
+
+            {/* Option 1 / Option 2 Toggle */}
+            <div className="flex rounded-full overflow-hidden border" style={{ borderColor: 'rgba(14, 15, 12, 0.12)' }}>
+              <button
+                onClick={() => onNewCustomerOptionChange?.(1)}
+                className="px-4 py-1.5 text-sm font-medium transition-colors"
+                style={{
+                  backgroundColor: newCustomerOption === 1 ? '#163300' : 'transparent',
+                  color: newCustomerOption === 1 ? '#FFFFFF' : '#454745',
+                }}
+              >
+                Option 1
+              </button>
+              <button
+                onClick={() => onNewCustomerOptionChange?.(2)}
+                className="px-4 py-1.5 text-sm font-medium transition-colors"
+                style={{
+                  backgroundColor: newCustomerOption === 2 ? '#163300' : 'transparent',
+                  color: newCustomerOption === 2 ? '#FFFFFF' : '#454745',
+                }}
+              >
+                Option 2
+              </button>
+            </div>
           </div>
         </div>
       </div>

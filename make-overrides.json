@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "description": "Project-specific overrides for Simplified Calculator Make export",
+  "fileReplacements": [
+    {
+      "description": "Bypass auth gate — render children directly",
+      "filePattern": "PinProtection.tsx",
+      "content": "export default function PinProtection({ children }: { children: React.ReactNode }) {\n  return <>{children}</>;\n}\n"
+    },
+    {
+      "description": "Bypass auth gate — render children directly",
+      "filePattern": "pinSecurity.ts",
+      "content": "export default function pinSecurity({ children }: { children: React.ReactNode }) {\n  return <>{children}</>;\n}\n"
+    }
+  ],
+  "contentTransforms": [
+    {
+      "description": "Comment out live rates fetch to prevent network errors",
+      "match": "((?:export\\s+)?(?:async\\s+)?function\\s+fetch\\w*[Rr]ates?\\s*\\([^)]*\\)\\s*\\{)",
+      "replace": "$1 return; /* stubbed for Make */",
+      "flags": "g"
+    }
+  ],
+  "cssOverrides": [
+    {
+      "description": "Suppress hover states for mobile prototype",
+      "selector": "button:hover, a:hover, [role='button']:hover",
+      "properties": {
+        "background-color": "unset !important",
+        "opacity": "unset !important"
+      }
+    }
+  ]
+}

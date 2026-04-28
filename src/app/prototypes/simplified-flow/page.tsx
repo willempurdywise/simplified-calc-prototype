@@ -59,6 +59,7 @@ function SendFlowContent() {
   const [showNewCustomerSetup, setShowNewCustomerSetup] = useState(false);
   const [selectedCountryForCalculator, setSelectedCountryForCalculator] = useState<{ code: string; name: string; flag: string; currency: string } | null>(null);
   const [autoPopulatePaymentMethod, setAutoPopulatePaymentMethod] = useState(false);
+  const [newCustomerOption, setNewCustomerOption] = useState<1 | 2>(1);
 
   // Preload success screen image on mount
   useEffect(() => {
@@ -360,6 +361,8 @@ function SendFlowContent() {
                         setDirection('backward');
                         setCurrentStep('launchpad');
                       }}
+                      newCustomerOption={newCustomerOption}
+                      onNewCustomerOptionChange={setNewCustomerOption}
                     />
                   </div>
                 )}
@@ -426,6 +429,7 @@ function SendFlowContent() {
                     onPaymentSelectorReopened={() => setShouldReopenPaymentSelector(false)}
                     autoPopulatePaymentMethod={autoPopulatePaymentMethod}
                     selectedCountry={selectedCountryForCalculator}
+                    newCustomerOption={newCustomerOption}
                   />
                 )}
                 {currentStep === 'review' && (

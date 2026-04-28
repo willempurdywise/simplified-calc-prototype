@@ -12,6 +12,7 @@ import { getDefaultPaymentMethod, WISE_BALANCES } from '@/app/utils/paymentMetho
 import { getDefaultNewCustomerPaymentMethod, calculateNewCustomerFee, formatDeliveryTime, getAllNewCustomerPaymentMethods } from '@/app/utils/newCustomerPaymentRules';
 import AlertMessage from '@/app/components/AlertMessage';
 import { Toast } from '@/app/components/Toast';
+import InfoPrompt from './InfoPrompt';
 
 interface CalculatorReviewViewProps {
   direction?: 'forward' | 'backward';
@@ -48,6 +49,7 @@ interface CalculatorReviewViewProps {
   onPaymentSelectorReopened?: () => void; // Callback when payment selector is reopened
   selectedCountry?: { code: string; name: string; flag: string; currency: string } | null; // Selected country for new customer mode
   autoPopulatePaymentMethod?: boolean; // Feature flag: if false, show currency-only pill at amount 0 (existing customer)
+  newCustomerOption?: 1 | 2; // Option 1: current flow, Option 2: from pill at 0 opens currency selector
 }
 
 export function CalculatorReviewView({
@@ -82,6 +84,7 @@ export function CalculatorReviewView({
   onPaymentSelectorReopened,
   selectedCountry,
   autoPopulatePaymentMethod = false,
+  newCustomerOption = 1,
 }: CalculatorReviewViewProps) {
   const [focusedInput, setFocusedInput] = useState<'from' | 'to'>('from');
   const [quote, setQuote] = useState<WiseQuote | null>(null);
@@ -125,8 +128,41 @@ export function CalculatorReviewView({
   const [paymentSwitchMessage, setPaymentSwitchMessage] = useState('');
   const [paymentSwitchVariant, setPaymentSwitchVariant] = useState<'neutral' | 'positive' | 'warning'>('positive');
 
+  // Currency info prompt state (new customer flow - hidden when amount inputs are active)
+  const [showCurrencyInfoPrompt, setShowCurrencyInfoPrompt] = useState(true);
+
+  // Bank transfer info prompt state (new customer flow - shown when amount entered)
+  const [showBankTransferInfoPrompt, setShowBankTransferInfoPrompt] = useState(false);
+  const [bankTransferInfoMessage, setBankTransferInfoMessage] = useState("Bank transfer is the cheapest option. Other methods available.");
+
   // Cheaper payment method suggestion banner state
   const [showCheaperMethodBanner, setShowCheaperMethodBanner] = useState(false);
+
+
+  // Track the 'to' currency set by country selection to detect manual changes
+  const initialToCurrency = useRef(toCurrency);
+
+  // Re-show currency info prompt when a new country is selected
+  useEffect(() => {
+    if (selectedCountry) {
+      setShowCurrencyInfoPrompt(true);
+      initialToCurrency.current = toCurrency;
+    }
+  }, [selectedCountry?.code]);
+
+  // Hide currency info prompt when user changes the 'to' currency
+  useEffect(() => {
+    if (toCurrency !== initialToCurrency.current) {
+      setShowCurrencyInfoPrompt(false);
+    }
+  }, [toCurrency]);
+
+  // Hide currency info prompt when user starts entering an amount
+  useEffect(() => {
+    if (parseFloat(fromAmount) > 0 || parseFloat(toAmount) > 0) {
+      setShowCurrencyInfoPrompt(false);
+    }
+  }, [fromAmount, toAmount]);
 
   // Toast state
   const [showToast, setShowToast] = useState(false);
@@ -221,9 +257,26 @@ export function CalculatorReviewView({
     ? getAllNewCustomerPaymentMethods(fromCurrency).find(m => m.id === selectedNewCustomerPaymentMethodId)
     : null;
 
+  // Display name mapping for new customer payment methods
+  const newCustomerPaymentMethodNames: Record<string, string> = {
+    'bank_transfer': 'Bank transfer',
+    'debit_card': 'Debit card',
+    'credit_card': 'Credit card',
+    'swift_transfer': 'Swift transfer',
+    'wire': 'Wire transfer',
+  };
+
+  // Fixed fee mapping for new customer payment methods (matches payment method selector)
+  const newCustomerPaymentMethodFees: Record<string, number> = {
+    'bank_transfer': 1.42,
+    'debit_card': 2.42,
+    'credit_card': 3.42,
+    'swift_transfer': 4.42,
+  };
+
   // In new customer mode, show generic payment method name and calculate fees from rules
-  const paymentMethodName = newCustomerMode && selectedNewCustomerMethod && parseFloat(fromAmount) > 0
-    ? selectedNewCustomerMethod.name
+  const paymentMethodName = newCustomerMode && selectedNewCustomerPaymentMethodId && parseFloat(fromAmount) > 0
+    ? (newCustomerPaymentMethodNames[selectedNewCustomerPaymentMethodId] || selectedNewCustomerMethod?.name || 'Select method')
     : newCustomerMode
     ? 'Select method'
     : (selectedPaymentMethod?.bankName || selectedPaymentMethod?.paymentMethodName || 'Select method');
@@ -252,9 +305,9 @@ export function CalculatorReviewView({
       // Other same-currency transfers: zero fees for Wise account
       fee = isWiseAccount ? 0 : (quote?.fee || 1.44);
     }
-  } else if (newCustomerMode && selectedNewCustomerMethod && parseFloat(fromAmount) > 0 && amount > 0) {
-    // New customer mode with cross-currency transfer
-    fee = calculateNewCustomerFee(amount, selectedNewCustomerMethod.feePercent);
+  } else if (newCustomerMode && selectedNewCustomerPaymentMethodId && parseFloat(fromAmount) > 0 && amount > 0) {
+    // New customer mode: use fixed fees matching the payment method selector
+    fee = newCustomerPaymentMethodFees[selectedNewCustomerPaymentMethodId] ?? 1.42;
   } else {
     // Cross-currency transfers: standard fee
     fee = quote?.fee || 1.44;
@@ -290,11 +343,21 @@ export function CalculatorReviewView({
     const nameLower = methodName.toLowerCase();
 
     if (nameLower.includes('card') || nameLower.includes('debit') || nameLower.includes('credit')) {
-      return <CreditCard className="h-3 w-3 text-wise-content-primary" />;
+      return <CreditCard className="h-4 w-4 text-wise-content-primary" />;
     }
 
-    // Default to bank/building icon for bank transfers
-    return <Building2 className="h-3 w-3 text-wise-content-primary" />;
+    if (nameLower.includes('swift')) {
+      return (
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-wise-content-primary">
+          <circle cx="12" cy="12" r="10"/>
+          <line x1="2" y1="12" x2="22" y2="12"/>
+          <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+        </svg>
+      );
+    }
+
+    // Default to bank transfer icon
+    return <Image src="/icons/bank-transfer.svg" alt="Bank transfer" width={16} height={16} />;
   };
 
   // Helper function to get payment method icon for existing customer mode (matches PaymentMethodSelector logic)
@@ -597,13 +660,11 @@ export function CalculatorReviewView({
 
       loadTimer = setTimeout(() => {
         if (newCustomerMode) {
-          // New customer mode: use simplified payment rules
+          // New customer mode: always default to bank transfer (cheapest option)
           if (!hasManualSelection) {
-            const newCustomerMethod = getDefaultNewCustomerPaymentMethod(fromCurrency, amount);
-            if (newCustomerMethod) {
-              console.log('New customer mode: auto-selected', newCustomerMethod.name);
-              setSelectedNewCustomerPaymentMethodId(newCustomerMethod.id);
-            }
+            setSelectedNewCustomerPaymentMethodId('bank_transfer');
+            setBankTransferInfoMessage("Bank transfer is the cheapest option. Other methods available.");
+            setShowBankTransferInfoPrompt(true);
           }
           setIsPaymentMethodLoading(false);
           setShowPaymentMethod(true);
@@ -705,22 +766,20 @@ export function CalculatorReviewView({
       // Payment method already showing - check if we need to switch
 
       if (newCustomerMode) {
-        // New customer mode: check if we should switch methods
-        if (!hasManualSelection) {
-          const newCustomerMethod = getDefaultNewCustomerPaymentMethod(fromCurrency, amount);
-          if (newCustomerMethod && newCustomerMethod.id !== selectedNewCustomerPaymentMethodId) {
-            console.log('New customer mode: switching to', newCustomerMethod.name);
-            setIsPaymentMethodLoading(true);
-            setShowPaymentMethod(false);
-            setShowPaymentMethodSkeleton(true);
+        // New customer mode: always keep bank transfer as default
+        if (!hasManualSelection && selectedNewCustomerPaymentMethodId !== 'bank_transfer') {
+          setIsPaymentMethodLoading(true);
+          setShowPaymentMethod(false);
+          setShowPaymentMethodSkeleton(true);
 
-            setTimeout(() => {
-              setSelectedNewCustomerPaymentMethodId(newCustomerMethod.id);
-              setIsPaymentMethodLoading(false);
-              setShowPaymentMethod(true);
-              setShowPaymentMethodSkeleton(false);
-            }, 2000);
-          }
+          setTimeout(() => {
+            setSelectedNewCustomerPaymentMethodId('bank_transfer');
+            setBankTransferInfoMessage("Bank transfer is the cheapest option. Other methods available.");
+            setShowBankTransferInfoPrompt(true);
+            setIsPaymentMethodLoading(false);
+            setShowPaymentMethod(true);
+            setShowPaymentMethodSkeleton(false);
+          }, 2000);
         }
         return;
       }
@@ -1140,45 +1199,68 @@ export function CalculatorReviewView({
           <ArrowLeft className="h-5 w-5" />
         </Button>
 
-        <div className="flex flex-col items-center flex-1">
-          <h2 className="text-base font-semibold text-wise-content-primary font-sans normal-case">Send money</h2>
-          {!isSameCurrency && (
-            <div className="flex justify-center items-center mt-0.5 overflow-hidden">
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={showRateGuarantee ? 'guaranteed' : 'rate'}
-                  initial={{
-                    opacity: 0,
-                    y: 8,
-                    filter: 'blur(1px)'
-                  }}
-                  animate={{
-                    opacity: 1,
-                    y: 0,
-                    filter: 'blur(0px)'
-                  }}
-                  exit={{
-                    opacity: 0,
-                    y: -8,
-                    filter: 'blur(1px)'
-                  }}
-                  transition={{
-                    duration: 0.3,
-                    ease: [0.4, 0.0, 0.2, 1]
-                  }}
-                  className="flex items-center gap-1"
-                >
-                  <Lock className="h-3 w-3 text-wise-content-tertiary" />
-                  <span className="text-xs text-wise-content-secondary text-center whitespace-nowrap">
-                    {showRateGuarantee
-                      ? 'Rate guaranteed'
-                      : `1 ${fromCurrency} = ${exchangeRate.toFixed(4)} ${toCurrency}`
-                    }
-                  </span>
-                  <ChevronRight className="h-3 w-3 text-wise-content-tertiary" />
-                </motion.div>
-              </AnimatePresence>
-            </div>
+        <div className="flex items-center justify-center flex-1">
+          {!isSameCurrency ? (
+            <button
+              className="flex items-center rounded-full transition-colors"
+              style={{
+                backgroundColor: 'var(--wise-interactive-neutral-grey)',
+                height: '36px',
+                paddingLeft: '8px',
+                paddingRight: '8px',
+              }}
+              onClick={() => {/* Rate details */}}
+            >
+              {/* Padlock icon */}
+              <Image src="/icons/padlock.svg" alt="Locked rate" width={15} height={15} className="flex-shrink-0" />
+
+              {/* Divider */}
+              <div className="flex-shrink-0" style={{ width: '1px', height: '16px', backgroundColor: 'rgba(14, 15, 12, 0.12)', marginLeft: '6px', marginRight: '6px' }} />
+
+              {/* Animated text area - invisible spacer sets fixed width from longest text */}
+              <div className="relative overflow-hidden flex items-center justify-center" style={{ height: '20px', padding: '0 4px' }}>
+                {/* Invisible spacer to maintain width of the longer text */}
+                <span className="text-sm font-semibold whitespace-nowrap invisible" aria-hidden="true">
+                  {`1 ${fromCurrency} = ${exchangeRate.toFixed(4)} ${toCurrency}`}
+                </span>
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={showRateGuarantee ? 'guaranteed' : 'rate'}
+                    initial={{
+                      opacity: 0,
+                      y: 8,
+                      filter: 'blur(1px)'
+                    }}
+                    animate={{
+                      opacity: 1,
+                      y: 0,
+                      filter: 'blur(0px)'
+                    }}
+                    exit={{
+                      opacity: 0,
+                      y: -8,
+                      filter: 'blur(1px)'
+                    }}
+                    transition={{
+                      duration: 0.3,
+                      ease: [0.4, 0.0, 0.2, 1]
+                    }}
+                    className="absolute inset-0 flex items-center justify-center"
+                  >
+                    <span className="text-sm font-semibold text-wise-content-primary whitespace-nowrap">
+                      {showRateGuarantee
+                        ? 'Rate guaranteed'
+                        : `1 ${fromCurrency} = ${exchangeRate.toFixed(4)} ${toCurrency}`
+                      }
+                    </span>
+                  </motion.div>
+                </AnimatePresence>
+              </div>
+
+              <ChevronRight className="h-4 w-4 text-wise-content-tertiary flex-shrink-0 ml-1" />
+            </button>
+          ) : (
+            <div />
           )}
         </div>
 
@@ -1208,6 +1290,24 @@ export function CalculatorReviewView({
         {/* Amount Display - Always Visible */}
         <div className="px-4 pt-4 pb-6">
 
+        {/* Bank Transfer Info Prompt - New customer flow, shown when amount entered */}
+        <AnimatePresence>
+          {newCustomerMode && showBankTransferInfoPrompt && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ duration: 0.3, ease: [0.4, 0, 0.2, 1] }}
+              className="mb-4 overflow-hidden"
+            >
+              <InfoPrompt
+                message={bankTransferInfoMessage}
+                onDismiss={() => setShowBankTransferInfoPrompt(false)}
+              />
+            </motion.div>
+          )}
+        </AnimatePresence>
+
         {/* Payment Method Update Alert Banner - Full width above From row */}
         <AnimatePresence>
           {showPaymentSwitchNotification && (
@@ -1218,31 +1318,10 @@ export function CalculatorReviewView({
               transition={{ duration: 0.3, ease: [0.4, 0, 0.2, 1] }}
               className="mb-4 overflow-hidden"
             >
-              <div className="rounded-2xl px-4 py-3 flex items-start gap-3" style={{ backgroundColor: 'rgba(62, 59, 7, 0.08)' }}>
-                {/* Info Icon - 24x24 circular container with grey background */}
-                <div className="flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center" style={{ backgroundColor: '#454745' }}>
-                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path fillRule="evenodd" clipRule="evenodd" d="M7.66667 2.66699C8.21893 2.66699 8.66667 3.11471 8.66667 3.66699C8.66667 4.21928 8.21893 4.66699 7.66667 4.66699C7.1144 4.66699 6.66667 4.21928 6.66667 3.66699C6.66667 3.11471 7.1144 2.66699 7.66667 2.66699ZM8.66667 6.66699C8.66667 6.2988 8.3682 6.00033 8 6.00033H6V7.33366H7.33333V12.0003H6V13.3337H10V12.0003H8.66667V6.66699Z" fill="white"/>
-                  </svg>
-                </div>
-
-                {/* Message */}
-                <div className="flex-1 text-sm leading-relaxed" style={{ color: '#454745' }}>
-                  {paymentSwitchMessage}
-                </div>
-
-                {/* Close Button - 24x24 circular container */}
-                <button
-                  onClick={() => setShowPaymentSwitchNotification(false)}
-                  className="flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center hover:opacity-70 transition-opacity"
-                  style={{ backgroundColor: 'rgba(62, 59, 7, 0.08)' }}
-                  aria-label="Dismiss notification"
-                >
-                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M12 4L4 12M4 4L12 12" stroke="#0E0F0C" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                  </svg>
-                </button>
-              </div>
+              <InfoPrompt
+                message={paymentSwitchMessage}
+                onDismiss={() => setShowPaymentSwitchNotification(false)}
+              />
             </motion.div>
           )}
         </AnimatePresence>
@@ -1308,8 +1387,11 @@ export function CalculatorReviewView({
 
                   const amount = parseFloat(fromAmount) || 0;
 
-                  if (amount === 0 && newCustomerMode) {
-                    // New customer mode with amount 0: open currency selector
+                  if (amount === 0 && newCustomerMode && newCustomerOption === 1) {
+                    // New customer Option 1 with amount 0: open payment method selector with disabled methods
+                    setShowPaymentMethodSelector(true);
+                  } else if (amount === 0 && newCustomerMode && newCustomerOption === 2) {
+                    // New customer Option 2 with amount 0: open currency selector
                     onSelectRecipientCurrency?.('from');
                   } else if (amount === 0 && !newCustomerMode && !autoPopulatePaymentMethod) {
                     // Existing customer mode with amount 0 and auto-populate OFF: open currency selector
@@ -1323,21 +1405,20 @@ export function CalculatorReviewView({
                     setShowPaymentMethodSelector(true);
                   }
                 }}
-                className="flex items-center gap-1 rounded-full hover:bg-wise-background-neutral transition-colors relative border border-wise-border-secondary min-w-0 max-w-full"
+                className={`flex items-center gap-1 rounded-full transition-colors relative border min-w-0 max-w-full ${isPaymentMethodLoading ? 'border-transparent' : 'border-wise-border-secondary hover:bg-wise-background-neutral'}`}
                 style={{
                   paddingLeft: '7px',
                   paddingRight: '8px',
                   paddingTop: '7px',
                   paddingBottom: '7px',
-                  borderColor: isPaymentMethodLoading ? 'transparent' : 'var(--border-secondary, rgba(14, 15, 12, 0.12))',
-                  backgroundImage: isPaymentMethodLoading
-                    ? 'linear-gradient(white, white), linear-gradient(90deg, rgba(229,231,235,0.3) 0%, rgba(229,231,235,0.3) 40%, rgba(255,255,255,0.9) 50%, rgba(229,231,235,0.3) 60%, rgba(229,231,235,0.3) 100%)'
-                    : undefined,
-                  backgroundOrigin: 'border-box',
-                  backgroundClip: isPaymentMethodLoading ? 'padding-box, border-box' : undefined,
-                  backgroundSize: isPaymentMethodLoading ? '100% 100%, 200% 100%' : undefined,
-                  animation: isPaymentMethodLoading ? 'shimmer-rotate 2s ease-in-out infinite' : undefined,
                   zIndex: showFirstTimeTooltip ? 51 : 10,
+                  ...(isPaymentMethodLoading ? {
+                    backgroundImage: 'linear-gradient(white, white), linear-gradient(90deg, rgba(229,231,235,0.3) 0%, rgba(229,231,235,0.3) 40%, rgba(255,255,255,0.9) 50%, rgba(229,231,235,0.3) 60%, rgba(229,231,235,0.3) 100%)',
+                    backgroundOrigin: 'border-box',
+                    backgroundClip: 'padding-box, border-box',
+                    backgroundSize: '100% 100%, 200% 100%',
+                    animation: 'shimmer-rotate 2s ease-in-out infinite',
+                  } : {}),
                 }}
               >
                 {showPaymentMethod ? (
@@ -1382,9 +1463,9 @@ export function CalculatorReviewView({
                         <div className="flex items-center relative" style={{ marginRight: '2px' }}>
                           {/* Account avatar (on top) */}
                           <div className="w-6 h-6 rounded-full overflow-hidden relative z-10 bg-wise-interactive-neutral-grey flex items-center justify-center" style={{ boxShadow: '0 0 0 2px white' }}>
-                            {newCustomerMode && selectedNewCustomerMethod && parseFloat(fromAmount) > 0 ? (
+                            {newCustomerMode && selectedNewCustomerPaymentMethodId && parseFloat(fromAmount) > 0 ? (
                               // New customer: Show payment type icon
-                              getNewCustomerPaymentIcon(selectedNewCustomerMethod.name)
+                              getNewCustomerPaymentIcon(paymentMethodName)
                             ) : selectedPaymentMethod?.type === 'wise' ? (
                               // Wise account icon
                               <Image
@@ -1454,13 +1535,13 @@ export function CalculatorReviewView({
                 ) : (
                   // Empty state or loading: Show only currency flag without payment method
                   <>
-                    {newCustomerMode && selectedNewCustomerMethod && parseFloat(fromAmount) > 0 ? (
+                    {newCustomerMode && selectedNewCustomerPaymentMethodId && parseFloat(fromAmount) > 0 ? (
                       // New customer with payment method selected: Show payment icon + currency
                       <>
                         <div className="flex items-center relative" style={{ marginRight: '2px' }}>
                           {/* Payment type avatar */}
                           <div className="w-6 h-6 rounded-full relative z-10 bg-wise-interactive-neutral-grey flex items-center justify-center" style={{ boxShadow: '0 0 0 2px white' }}>
-                            {getNewCustomerPaymentIcon(selectedNewCustomerMethod.name)}
+                            {getNewCustomerPaymentIcon(paymentMethodName)}
                           </div>
                           {/* Currency avatar (behind, offset by 4px) */}
                           <div className="w-6 h-6 rounded-full overflow-hidden relative" style={{ marginLeft: '-4px', boxShadow: '0 0 0 2px white' }}>
@@ -1754,6 +1835,15 @@ export function CalculatorReviewView({
                 </AnimatePresence>
               </div>
             )}
+          </div>
+        )}
+
+        {/* Currency info prompt - New customer flow only, shown after country selection */}
+        {newCustomerMode && selectedCountry && showCurrencyInfoPrompt && fromCurrency !== toCurrency && (
+          <div className="mt-4">
+            <InfoPrompt
+              message={`We've selected the local currency for ${selectedCountry.name} but other currencies are available.`}
+            />
           </div>
         )}
 
@@ -2475,6 +2565,14 @@ export function CalculatorReviewView({
                 setHasManualSelection(true);
                 setShowPaymentMethod(true);
                 setShowPaymentMethodSkeleton(false);
+
+                // Show InfoPrompt only for bank transfer (cheapest)
+                if (methodId === 'bank_transfer') {
+                  setBankTransferInfoMessage("Bank transfer is the cheapest option. Other methods available.");
+                  setShowBankTransferInfoPrompt(true);
+                } else {
+                  setShowBankTransferInfoPrompt(false);
+                }
               }, 2000);
             } else {
               // Existing customer mode
@@ -2551,10 +2649,8 @@ export function CalculatorReviewView({
               const paymentMethodId = currencyToPaymentMethod[selectedCurrency] || 'barclays-gbp';
 
               if (newCustomerMode) {
-                setSelectedNewCustomerPaymentMethodId(paymentMethodId);
-                setHasManualSelection(true);
-                setShowPaymentMethod(true);
-                setShowPaymentMethodSkeleton(false);
+                setSelectedNewCustomerPaymentMethodId('bank_transfer');
+                setHasManualSelection(false);
               } else {
                 // Existing customer mode - use the callback prop
                 onPaymentMethodChange(paymentMethodId);

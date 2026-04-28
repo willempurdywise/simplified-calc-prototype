@@ -373,24 +373,111 @@ export function PaymentMethodSelector({
                 </div>
               )}
               {mode === 'new-customer' ? (
-                // New customer mode - show payment methods from rules with fees and delivery times
-                <div className="space-y-2">
-                  {newCustomerMethods.length > 0 ? (
-                    newCustomerMethods.map((method) => (
-                      <NewCustomerPaymentMethodItem
-                        key={method.id}
-                        method={method}
-                        amount={amount}
-                        isSelected={method.id === selectedMethodId}
-                        onSelect={handleSelect}
-                      />
-                    ))
-                  ) : (
-                    <div className="text-center py-8 text-wise-content-tertiary">
-                      No payment methods available
+                hideFees ? (
+                  // New customer mode with no amount - show enter amount banner + disabled available methods
+                  <div className="space-y-0">
+                    <div className="mb-4 mt-2 flex items-start gap-2 p-3 bg-wise-sentiment-warning rounded-2xl">
+                      <div className="flex-shrink-0 w-6 h-6 flex items-center justify-center">
+                        <Image src="/icons/warning-status.svg" alt="Warning" width={24} height={24} />
+                      </div>
+                      <div className="flex-1 flex flex-col gap-2">
+                        <p className="text-sm text-wise-sentiment-warning-content leading-relaxed">
+                          Enter amount to see fees and arrival times for saved and select payment methods
+                        </p>
+                        <button
+                          onClick={() => {
+                            onEnterAmountClick?.(selectedCurrencyFilter);
+                            onClose();
+                          }}
+                          className="text-sm font-semibold text-wise-sentiment-warning-content underline text-left"
+                        >
+                          Enter amount
+                        </button>
+                      </div>
                     </div>
-                  )}
-                </div>
+                    <div>
+                      <h3 className="text-lg font-semibold text-wise-content-primary mb-3 pt-4">Available for {selectedCurrencyFilter}</h3>
+                      <div className="space-y-0">
+                        {[
+                          { id: 'generic-bank-transfer', name: 'Bank transfer', icon: 'bank-transfer' as const },
+                          { id: 'generic-debit-card', name: 'Debit card', icon: 'card' as const },
+                          { id: 'generic-credit-card', name: 'Credit card', icon: 'card' as const },
+                          { id: 'generic-swift-transfer', name: 'Swift transfer', icon: 'globe' as const },
+                        ].map((item) => (
+                          <div
+                            key={item.id}
+                            className="w-full flex items-center justify-between gap-3 px-2 py-4 rounded-xl opacity-40"
+                          >
+                            <div className="flex items-center gap-3">
+                              <div className="w-10 h-10 rounded-full flex items-center justify-center bg-wise-interactive-neutral-grey flex-shrink-0">
+                                {item.icon === 'bank-transfer' ? (
+                                  <Image src="/icons/bank-transfer.svg" alt="Bank transfer" width={24} height={24} />
+                                ) : item.icon === 'globe' ? (
+                                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-wise-content-primary">
+                                    <circle cx="12" cy="12" r="10"/>
+                                    <line x1="2" y1="12" x2="22" y2="12"/>
+                                    <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+                                  </svg>
+                                ) : (
+                                  <CreditCard className="h-5 w-5 text-wise-content-primary" />
+                                )}
+                              </div>
+                              <p className="font-semibold text-wise-content-primary">{item.name}</p>
+                            </div>
+                            <div className="flex items-center justify-center flex-shrink-0">
+                              <ChevronRight className="h-5 w-5 text-wise-content-tertiary" />
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  // New customer mode with amount - show fixed payment methods
+                  <div className="space-y-0">
+                    {[
+                      { id: 'bank_transfer', name: 'Bank transfer', icon: 'bank-transfer' as const, fee: `1.42 ${selectedCurrencyFilter}`, delivery: 'in seconds' },
+                      { id: 'debit_card', name: 'Debit card', icon: 'card' as const, fee: `2.42 ${selectedCurrencyFilter}`, delivery: 'in seconds' },
+                      { id: 'credit_card', name: 'Credit card', icon: 'card' as const, fee: `3.42 ${selectedCurrencyFilter}`, delivery: 'in seconds' },
+                      { id: 'swift_transfer', name: 'Swift transfer', icon: 'globe' as const, fee: `4.42 ${selectedCurrencyFilter}`, delivery: 'by Tuesday' },
+                    ].map((item) => (
+                      <button
+                        key={item.id}
+                        onClick={() => handleSelect(item.id)}
+                        className={`w-full flex items-center justify-between gap-3 px-2 py-4 rounded-xl transition-all ${
+                          item.id === selectedMethodId
+                            ? 'bg-wise-green-light'
+                            : 'hover:bg-wise-background-neutral'
+                        }`}
+                      >
+                        <div className="flex items-center gap-3">
+                          <div className="w-10 h-10 rounded-full flex items-center justify-center bg-wise-interactive-neutral-grey flex-shrink-0">
+                            {item.icon === 'bank-transfer' ? (
+                              <Image src="/icons/bank-transfer.svg" alt="Bank transfer" width={24} height={24} />
+                            ) : item.icon === 'globe' ? (
+                              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-wise-content-primary">
+                                <circle cx="12" cy="12" r="10"/>
+                                <line x1="2" y1="12" x2="22" y2="12"/>
+                                <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+                              </svg>
+                            ) : (
+                              <CreditCard className="h-5 w-5 text-wise-content-primary" />
+                            )}
+                          </div>
+                          <div className="text-left">
+                            <p className="font-semibold text-wise-content-primary">{item.name}</p>
+                            <p className="text-sm text-wise-content-secondary">
+                              {item.fee} fee • Should arrive {item.delivery}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="flex items-center justify-center flex-shrink-0">
+                          <ChevronRight className="h-5 w-5 text-wise-content-tertiary" />
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                )
               ) : activeTab === 'wise' ? (
                 // Grouped Wise accounts
                 Object.keys(groupedWiseMethods).length > 0 ? (
@@ -449,6 +536,7 @@ export function PaymentMethodSelector({
                             onSelect={handleSelect}
                             currency={selectedCurrencyFilter}
                             hideFees={hideFees}
+                            disabled={hideFees}
                           />
                         ))}
                       </div>
@@ -466,6 +554,7 @@ export function PaymentMethodSelector({
                             onSelect={handleSelect}
                             currency={selectedCurrencyFilter}
                             hideFees={hideFees}
+                            disabled={hideFees}
                           />
                         ))}
                       </div>
@@ -516,6 +605,7 @@ interface PaymentMethodItemProps {
   showGenericOnly?: boolean; // Show only generic payment method name, not bank details
   currency?: string; // Selected currency for displaying the correct fee
   hideFees?: boolean; // Hide fee information
+  disabled?: boolean; // Disable interaction and grey out
 }
 
 interface WiseAccountGroupProps {
@@ -592,7 +682,7 @@ function WiseAccountGroup({ accountName, methods, selectedMethodId, onSelect }: 
   );
 }
 
-function PaymentMethodItem({ method, isSelected, onSelect, showGenericOnly = false, currency, hideFees = false }: PaymentMethodItemProps) {
+function PaymentMethodItem({ method, isSelected, onSelect, showGenericOnly = false, currency, hideFees = false, disabled = false }: PaymentMethodItemProps) {
   // Determine which icon to show
   const getPaymentIcon = () => {
     const nameLower = method.paymentMethodName.toLowerCase();
@@ -655,11 +745,14 @@ function PaymentMethodItem({ method, isSelected, onSelect, showGenericOnly = fal
 
   return (
     <button
-      onClick={() => onSelect(method.id)}
+      onClick={() => !disabled && onSelect(method.id)}
+      disabled={disabled}
       className={`w-full flex items-center justify-between gap-3 px-2 py-4 rounded-xl transition-all ${
-        isSelected
-          ? 'bg-wise-green-light'
-          : 'hover:bg-wise-background-neutral'
+        disabled
+          ? 'opacity-40 cursor-default'
+          : isSelected
+            ? 'bg-wise-green-light'
+            : 'hover:bg-wise-background-neutral'
       }`}>
       <div className="flex items-center gap-3">
         {/* Icon/Logo */}
@@ -701,16 +794,20 @@ interface NewCustomerPaymentMethodItemProps {
   amount: number;
   isSelected: boolean;
   onSelect: (methodId: string) => void;
+  displayFee?: string;
+  displayDelivery?: string;
+  currency?: string;
 }
 
 function NewCustomerPaymentMethodItem({
   method,
   amount,
   isSelected,
-  onSelect
+  onSelect,
+  displayFee,
+  displayDelivery,
+  currency = 'GBP',
 }: NewCustomerPaymentMethodItemProps) {
-  const fee = amount > 0 ? (amount * method.feePercent) / 100 : 0;
-  const feeFormatted = fee > 0 ? `${method.feePercent}% (${fee.toFixed(2)})` : `${method.feePercent}%`;
 
   // Get icon based on payment method name
   const getPaymentIcon = () => {
@@ -766,7 +863,7 @@ function NewCustomerPaymentMethodItem({
           </p>
           {amount > 0 && (
             <p className="text-sm text-wise-content-secondary">
-              {feeFormatted} • Arrives {method.deliveryTime}
+              {displayFee || `${method.feePercent}%`} fee • Arrives {displayDelivery || method.deliveryTime}
             </p>
           )}
         </div>
